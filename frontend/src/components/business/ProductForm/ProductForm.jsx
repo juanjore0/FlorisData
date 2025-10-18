@@ -1,14 +1,17 @@
 import { useState, useEffect } from 'react';
-import { Form, FormGroup, FormRow, Input, Select, Button } from '@/components/common';
+import { Form, FormGroup, FormRow, Input, Select, Button, Textarea } from '@/components/common';
+
+// Ajuste al esquema real:
+// products: productname, description, price, category ('Flowers'|'Arrangements'|'Accessories'), state ('Available'|'Unavailable')
 
 const DEFAULT_VALUES = {
-  name: '',
-  category: '',
+  productname: '',
+  description: '',
   price: '',
-  stock: '',
-  status: 'Available',
-  imageFile: null,
-  imageUrl: '',
+  category: 'Flowers',
+  state: 'Available',
+  imageFile: null,   // para etapa de subida real
+  imageUrl: '',      // preview temporal
 };
 
 const ProductForm = ({
@@ -16,9 +19,8 @@ const ProductForm = ({
   onSubmit,
   onCancel,
   mode = 'create',
-  categories = ['Flores', 'Arreglos', 'Accesorios'],
-  showStock = true,
-  showStatus = true,
+  categories = ['Flowers', 'Arrangements', 'Accessories'],
+  states = ['Available', 'Unavailable'],
 }) => {
   const [values, setValues] = useState({ ...DEFAULT_VALUES, ...initialValues });
   const [errors, setErrors] = useState({});
@@ -30,15 +32,10 @@ const ProductForm = ({
 
   const validate = () => {
     const e = {};
-    if (!values.name?.trim()) e.name = 'Nombre requerido';
+    if (!values.productname?.trim()) e.productname = 'Nombre requerido';
     if (!values.category) e.category = 'Selecciona una categoría';
     if (values.price === '' || isNaN(Number(values.price)) || Number(values.price) < 0) {
       e.price = 'Precio inválido';
-    }
-    if (showStock) {
-      if (values.stock === '' || isNaN(Number(values.stock)) || Number(values.stock) < 0) {
-        e.stock = 'Stock inválido';
-      }
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -69,13 +66,13 @@ const ProductForm = ({
     e?.preventDefault?.();
     if (!validate()) return;
     const payload = {
-      name: values.name,
-      category: values.category,
+      productname: values.productname,
+      description: values.description || '',
       price: Number(values.price),
-      ...(showStock ? { stock: Number(values.stock) } : {}),
-      ...(showStatus ? { status: values.status } : {}),
-      imageFile: values.imageFile,
-      imageUrl: values.imageUrl,
+      category: values.category,
+      state: values.state,
+      imageFile: values.imageFile, // para backend
+      imageUrl: values.imageUrl,   // preview temporal
     };
     onSubmit?.(payload);
   };
@@ -85,11 +82,11 @@ const ProductForm = ({
       <FormRow columns={2}>
         <FormGroup>
           <Input
-            id="pf-name"
+            id="pf-productname"
             label="Nombre del Producto"
-            value={values.name}
-            onChange={handleChange('name')}
-            error={errors.name}
+            value={values.productname}
+            onChange={handleChange('productname')}
+            error={errors.productname}
             required
           />
         </FormGroup>
@@ -101,6 +98,19 @@ const ProductForm = ({
             onChange={handleChange('category')}
             options={categories.map((c) => ({ label: c, value: c }))}
             error={errors.category}
+          />
+        </FormGroup>
+      </FormRow>
+
+      <FormRow columns={1}>
+        <FormGroup>
+          <Textarea
+            id="pf-description"
+            label="Descripción"
+            rows={3}
+            value={values.description}
+            onChange={handleChange('description')}
+            helperText="Opcional"
           />
         </FormGroup>
       </FormRow>
@@ -118,19 +128,15 @@ const ProductForm = ({
             required
           />
         </FormGroup>
-        {showStock && (
-          <FormGroup>
-            <Input
-              id="pf-stock"
-              label="Stock"
-              type="number"
-              value={values.stock}
-              onChange={handleChange('stock')}
-              error={errors.stock}
-              required
-            />
-          </FormGroup>
-        )}
+        <FormGroup>
+          <Select
+            id="pf-state"
+            label="Estado"
+            value={values.state}
+            onChange={handleChange('state')}
+            options={states.map((s) => ({ label: s, value: s }))}
+          />
+        </FormGroup>
       </FormRow>
 
       <FormRow columns={2}>
@@ -147,26 +153,12 @@ const ProductForm = ({
             <div style={{ marginTop: '.5rem' }}>
               <img
                 src={values.imageUrl}
-                alt={values.name || 'Vista previa'}
+                alt={values.productname || 'Vista previa'}
                 style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, border: '1px solid #e5e7eb' }}
               />
             </div>
           )}
         </FormGroup>
-        {showStatus && (
-          <FormGroup>
-            <Select
-              id="pf-status"
-              label="Estado"
-              value={values.status}
-              onChange={handleChange('status')}
-              options={[
-                { label: 'Disponible', value: 'Available' },
-                { label: 'No disponible', value: 'Unavailable' },
-              ]}
-            />
-          </FormGroup>
-        )}
       </FormRow>
 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '.5rem', marginTop: '1rem' }}>
