@@ -1,13 +1,42 @@
-/* Controls row above grid */
-.products-controls-row {
+/* Contenedor principal */
+.products-page {
+  padding: 30px;
+  max-width: 1400px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* Cabecera: título a la izquierda, botón a la derecha */
+.products-header {
   display: flex;
-  gap: 0.75rem;
+  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
+  margin-bottom: 0.75rem; /* separa de los filtros */
+  gap: 1rem;
+}
+
+.products-header h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: #111827;
+}
+
+/* Filtros debajo de la cabecera */
+.products-filters {
+  display: grid;
+  grid-template-columns: 1fr 220px; /* buscador ocupa más, categoría a la derecha */
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
-/* Responsive product grid: 3 per row by default */
+@media (max-width: 700px) {
+  .products-filters {
+    grid-template-columns: 1fr; /* En móvil, cada control en su propia fila */
+  }
+}
+
+/* Grid de productos: 3 por fila (responsive) */
 .product-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -21,16 +50,117 @@
   .product-grid { grid-template-columns: 1fr; }
 }
 
-/* Card styles */
-.product-card { display: flex; flex-direction: column; height: 100%; }
-.product-card__image-wrapper { width: 100%; aspect-ratio: 4 / 3; background: #f3f4f6; border-radius: 0.5rem; overflow: hidden; }
-.product-card__image { width: 100%; height: 100%; object-fit: cover; }
-.product-card__image--empty { width: 100%; height: 100%; color: #9ca3af; display: grid; place-items: center; font-size: 0.9rem; }
-.product-card__body { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.75rem; }
-.product-card__header-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.product-card__title { margin: 0; font-size: 1rem; font-weight: 600; color: #111827; }
-.product-card__meta { display: flex; align-items: center; justify-content: space-between; color: #374151; font-size: 0.9rem; }
-.product-card__category { background: #eef2ff; color: #3730a3; padding: 0.125rem 0.5rem; border-radius: 999px; font-size: 0.75rem; text-transform: capitalize; }
-.product-card__price { font-weight: 700; color: #111827; }
-.product-card__stock { color: #6b7280; font-size: 0.85rem; }
-.product-card__actions { margin-top: auto; display: flex; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid #f3f4f6; }
+/* Tarjeta de producto */
+.product-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* Imagen de la tarjeta */
+.product-card__image-wrapper {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #f3f4f6;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.product-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.product-card__image--empty {
+  width: 100%;
+  height: 100%;
+  color: #9ca3af;
+  display: grid;
+  place-items: center;
+  font-size: 0.9rem;
+}
+
+/* Cuerpo de la tarjeta */
+.product-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+}
+
+/* Título + estado */
+.product-card__header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.product-card__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Meta: categoría + precio */
+.product-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #374151;
+  font-size: 0.9rem;
+}
+
+.product-card__category {
+  background: #eef2ff;
+  color: #3730a3;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  text-transform: capitalize;
+}
+
+.product-card__price {
+  font-weight: 700;
+  color: #111827;
+}
+
+/* Stock */
+.product-card__stock {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+/* Acciones */
+.product-card__actions {
+  margin-top: auto;
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #f3f4f6;
+}
+
+/* Badge de estado */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.status-badge--available { background-color: #d1fae5; color: #065f46; }
+.status-badge--unavailable { background-color: #fee2e2; color: #991b1b; }
+
+/* Resultados vacíos */
+.no-results {
+  text-align: center;
+  padding: 40px 16px;
+  color: #9ca3af;
+  font-size: 16px;
+}

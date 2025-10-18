@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Products from './pages/Products';
+import Inventory from './pages/Inventory';
 import Navbar from './components/layout/Navbar';
 import './App.css';
 
@@ -13,7 +14,6 @@ const ProtectedRoute = ({ children }) => {
 };
 
 // Componentes placeholder para las demás rutas
-const Inventory = () => <div className="page-placeholder"><h1>📋 Inventario</h1><p>Página en desarrollo</p></div>;
 const Sales = () => <div className="page-placeholder"><h1>💰 Ventas</h1><p>Página en desarrollo</p></div>;
 const Customers = () => <div className="page-placeholder"><h1>👥 Clientes</h1><p>Página en desarrollo</p></div>;
 const Suppliers = () => <div className="page-placeholder"><h1>🚚 Proveedores</h1><p>Página en desarrollo</p></div>;
