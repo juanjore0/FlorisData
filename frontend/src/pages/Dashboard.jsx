@@ -1,30 +1,38 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
+import { Button, Card, MetricCard, Table } from '@/components/common';
 import '../styles/Dashboard.css';
 
 const Dashboard = () => {
-  const [stats, setStats] = useState([
-    { id: 1, title: 'Ventas Hoy', value: '$2,450', icon: '💰', color: '#667eea', change: '+12%' },
-    { id: 2, title: 'Pedidos Pendientes', value: '24', icon: '📦', color: '#f093fb', change: '+5%' },
-    { id: 3, title: 'Productos', value: '156', icon: '🌸', color: '#4facfe', change: '+8' },
-    { id: 4, title: 'Clientes', value: '89', icon: '👥', color: '#43e97b', change: '+15' },
-    { id: 5, title: 'Inventario Bajo', value: '12', icon: '⚠️', color: '#fa709a', change: '-3' },
-    { id: 6, title: 'Ventas Mes', value: '$45,890', icon: '📊', color: '#fee140', change: '+23%' }
+  const [stats] = useState([
+    { id: 1, title: 'Ventas Hoy', value: '$2,450', icon: '💰', color: 'green', change: '+12%', changeType: 'positive' },
+    { id: 2, title: 'Pedidos Pendientes', value: '24', icon: '📦', color: 'yellow', change: '+5%', changeType: 'neutral' },
+    { id: 3, title: 'Productos', value: '156', icon: '🌸', color: 'blue', change: '+8', changeType: 'positive' },
+    { id: 4, title: 'Clientes', value: '89', icon: '👥', color: 'purple', change: '+15', changeType: 'positive' },
+    { id: 5, title: 'Inventario Bajo', value: '12', icon: '⚠️', color: 'red', change: '-3', changeType: 'negative' },
+    { id: 6, title: 'Ventas Mes', value: '$45,890', icon: '📊', color: 'green', change: '+23%', changeType: 'positive' },
   ]);
 
-  const [recentProducts, setRecentProducts] = useState([
-    { id: 1, name: 'Rosas Rojas', category: 'Flores', stock: 45, price: '$25.00' },
-    { id: 2, name: 'Arreglo Premium', category: 'Arreglos', stock: 12, price: '$85.00' },
-    { id: 3, name: 'Lirios Blancos', category: 'Flores', stock: 28, price: '$30.00' },
-    { id: 4, name: 'Jarrón Cristal', category: 'Accesorios', stock: 8, price: '$45.00' },
-    { id: 5, name: 'Orquídeas', category: 'Flores', stock: 15, price: '$55.00' }
+  const [recentProducts] = useState([
+    { id: 1, name: 'Rosas Rojas', category: 'Flores', stock: 45, price: 25.0 },
+    { id: 2, name: 'Arreglo Premium', category: 'Arreglos', stock: 12, price: 85.0 },
+    { id: 3, name: 'Lirios Blancos', category: 'Flores', stock: 28, price: 30.0 },
+    { id: 4, name: 'Jarrón Cristal', category: 'Accesorios', stock: 8, price: 45.0 },
+    { id: 5, name: 'Orquídeas', category: 'Flores', stock: 15, price: 55.0 },
   ]);
 
-  const quickActions = [
-    { id: 1, title: 'Nueva Venta', icon: '🛒', color: '#667eea' },
-    { id: 2, title: 'Agregar Producto', icon: '➕', color: '#43e97b' },
-    { id: 3, title: 'Ver Pedidos', icon: '📋', color: '#f093fb' },
-    { id: 4, title: 'Reportes', icon: '📈', color: '#4facfe' }
-  ];
+  const productColumns = useMemo(() => ([
+    { key: 'name', title: 'Producto' },
+    { key: 'category', title: 'Categoría' },
+    { key: 'stock', title: 'Stock', render: (v) => `${v} unidades` },
+    { key: 'price', title: 'Precio', render: (v) => `$${Number(v).toFixed(2)}` },
+  ]), []);
+
+  const actions = (row) => (
+    <>
+      <Button size="small" variant="secondary">Ver</Button>
+      <Button size="small" variant="primary">Editar</Button>
+    </>
+  );
 
   return (
     <div className="dashboard">
@@ -34,63 +42,37 @@ const Dashboard = () => {
       </div>
 
       <div className="stats-grid">
-        {stats.map((stat) => (
-          <div key={stat.id} className="stat-card" style={{ '--card-color': stat.color }}>
-            <div className="stat-icon">{stat.icon}</div>
-            <div className="stat-content">
-              <h3>{stat.title}</h3>
-              <p className="stat-value">{stat.value}</p>
-              <span className="stat-change">{stat.change}</span>
-            </div>
-          </div>
+        {stats.map((s) => (
+          <MetricCard
+            key={s.id}
+            title={s.title}
+            value={s.value}
+            change={s.change}
+            changeType={s.changeType}
+            icon={<span>{s.icon}</span>}
+            color={s.color}
+          />
         ))}
       </div>
 
       <div className="dashboard-content">
-        <div className="recent-products">
-          <div className="section-header">
+        <Card padding="medium" shadow="small" className="recent-products">
+          <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2>Productos Recientes</h2>
-            <button className="view-all-btn">Ver todos</button>
+            <Button variant="outline">Ver todos</Button>
           </div>
-          <div className="products-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>Categoría</th>
-                  <th>Stock</th>
-                  <th>Precio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentProducts.map((product) => (
-                  <tr key={product.id}>
-                    <td><strong>{product.name}</strong></td>
-                    <td><span className="category-badge">{product.category}</span></td>
-                    <td>{product.stock} unidades</td>
-                    <td className="price">{product.price}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+          <Table columns={productColumns} data={recentProducts} actions={actions} />
+        </Card>
 
-        <div className="quick-actions">
+        <Card padding="medium" shadow="small" className="quick-actions">
           <h2>Acciones Rápidas</h2>
           <div className="actions-grid">
-            {quickActions.map((action) => (
-              <button 
-                key={action.id} 
-                className="action-btn"
-                style={{ '--btn-color': action.color }}
-              >
-                <span className="action-icon">{action.icon}</span>
-                <span className="action-title">{action.title}</span>
-              </button>
-            ))}
+            <Button variant="primary" icon="🛒">Nueva Venta</Button>
+            <Button variant="success" icon="➕">Agregar Producto</Button>
+            <Button variant="warning" icon="📋">Ver Pedidos</Button>
+            <Button variant="outline" icon="📈">Reportes</Button>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
