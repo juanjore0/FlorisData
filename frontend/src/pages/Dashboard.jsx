@@ -29,7 +29,6 @@ const Dashboard = () => {
 
   const actions = (row) => (
     <>
-      <Button size="small" variant="secondary">Ver</Button>
       <Button size="small" variant="primary">Editar</Button>
     </>
   );
