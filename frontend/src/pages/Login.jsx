@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { login } from './api/authService';
 import { Card, Form, FormGroup, Input, Button } from '@/components/common';
 import '../styles/Login.css';
 
@@ -8,14 +9,23 @@ const Login = () => {
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async(e) => {
     e.preventDefault();
 
-    if (credentials.username === 'admin' && credentials.password === 'admin123') {
-      localStorage.setItem('isAuthenticated', 'true');
-      navigate('/dashboard');
-    } else {
-      setError('Usuario o contraseña incorrectos');
+    try {
+      const data = await login(credentials.username, credentials.password);
+
+      // Guardar el token en el almacenamiento local o en el estado global según sea necesario
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('role', data.role);
+
+      if (data.role === 'Employee') {
+        navigate('/employee');
+      } else {
+        navigate('/dashboard');
+      }
+    } catch (err) {
+      setError('Credenciales inválidas. Por favor, intenta de nuevo.');
     }
   };
 
@@ -79,7 +89,7 @@ const Login = () => {
           <p className="demo-credentials">
             <strong>Credenciales de prueba:</strong>
             <br />
-            Usuario: admin | Contraseña: admin123
+            Usuario: admin | Contraseña: 123
           </p>
         </div>
       </Card>
