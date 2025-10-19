@@ -1,145 +1,158 @@
-import { useMemo, useState, useEffect } from 'react';
-import { Button, Form, FormGroup, FormRow, Input, Select, Card, Table } from '@/components/common';
+import { useEffect, useMemo, useState } from 'react';
+import { Button, Card, Input, Select, Modal, Table } from '@/components/common';
+import InventoryForm from '@/components/business/InventoryForm';
 import '../styles/Inventory.css';
 
-const USE_MOCK = true; // ← Cambia a false cuando conectes al backend
+const USE_MOCK = true;
 
-// Datos mock con el mismo shape esperado por la tabla/filtrado
-const MOCK_INVENTORY = [
-  { inventoryid: 1, name: 'Rosas Rojas', category: 'Flores', stock: 45, min_stock: 10, provider_name: 'FloraPro', location_name: 'Sede Principal', state: 'Active' },
-  { inventoryid: 2, name: 'Arreglo Premium', category: 'Arreglos', stock: 12, min_stock: 8, provider_name: 'Arte Floral', location_name: 'Sede Centro', state: 'Active' },
-  { inventoryid: 3, name: 'Jarrón Cristal', category: 'Accesorios', stock: 8, min_stock: 5, provider_name: 'DecorGlass', location_name: 'Sede Principal', state: 'Inactive' },
-  { inventoryid: 4, name: 'Girasoles', category: 'Flores', stock: 35, min_stock: 10, provider_name: 'FloraPro', location_name: 'Sede Norte', state: 'Active' },
-  { inventoryid: 5, name: 'Rosas Rojas', category: 'Flores', stock: 45, min_stock: 10, provider_name: 'FloraPro', location_name: 'Sede Norte', state: 'Active' },
-  { inventoryid: 5, name: 'Rosas Rojas', category: 'Flores', stock: 45, min_stock: 10, provider_name: 'FloraPro', location_name: 'Sede Principal', state: 'Active' },
+const MOCK_PRODUCTS = [
+  { productid: 1, productname: 'Rosas Rojas' },
+  { productid: 2, productname: 'Arreglo Premium' },
+  { productid: 3, productname: 'Jarrón Cristal' },
 ];
 
 const MOCK_LOCATIONS = [
   { locationid: 1, location_name: 'Sede Principal' },
   { locationid: 2, location_name: 'Sede Centro' },
-  { locationid: 3, location_name: 'Sede Norte' },
+];
+
+const MOCK_PROVIDERS = [
+  { providerid: 1, fullname: 'FloraPro' },
+  { providerid: 2, fullname: 'Arte Floral' },
+];
+
+const MOCK_INVENTORY = [
+  { inventoryid: 1, productid: 1, productname: 'Rosas Rojas', category: 'Flowers', locationid: 1, location_name: 'Sede Principal', providerid: 1, provider_name: 'FloraPro', quantity: 45, min_stock: 10, state: 'Active' },
+  { inventoryid: 2, productid: 2, productname: 'Arreglo Premium', category: 'Arrangements', locationid: 2, location_name: 'Sede Centro', providerid: 2, provider_name: 'Arte Floral', quantity: 12, min_stock: 8, state: 'Active' },
 ];
 
 const Inventory = () => {
   const [inventory, setInventory] = useState([]);
+  const [products, setProducts] = useState([]);
   const [locations, setLocations] = useState([]);
+  const [providers, setProviders] = useState([]);
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Todas');
-  const [selectedLocation, setSelectedLocation] = useState('Todas');
-  const [selectedRows, setSelectedRows] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedLocation, setSelectedLocation] = useState('All');
 
-  const categories = ['Todas', 'Flores', 'Arreglos', 'Accesorios'];
+  const [showModal, setShowModal] = useState(false);
+  const [editing, setEditing] = useState(null);
 
-  // Carga de datos (mock o API)
   useEffect(() => {
     if (USE_MOCK) {
       setInventory(MOCK_INVENTORY);
-    } else {
-      fetch('http://localhost:4000/inventory')
-        .then((res) => res.json())
-        .then((data) => setInventory(data))
-        .catch((err) => console.error(err));
-    }
-  }, []);
-
-  useEffect(() => {
-    if (USE_MOCK) {
+      setProducts(MOCK_PRODUCTS);
       setLocations(MOCK_LOCATIONS);
+      setProviders(MOCK_PROVIDERS);
     } else {
-      fetch('http://localhost:4000/inventory/locations')
-        .then((res) => res.json())
-        .then((data) => setLocations(data))
-        .catch((err) => console.error(err));
+      // TODO: fetch real endpoints
     }
   }, []);
 
-  // Filtrado
-  const filteredInventory = useMemo(() => {
-    return inventory.filter((item) => {
-      const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory = selectedCategory === 'Todas' || item.category === selectedCategory;
-      const matchesLocation = selectedLocation === 'Todas' || item.location_name === selectedLocation;
-      return matchesSearch && matchesCategory && matchesLocation;
+  const categories = ['All', 'Flowers', 'Arrangements', 'Accessories'];
+
+  const filtered = useMemo(() => {
+    return inventory.filter((i) => {
+      const byName = i.productname.toLowerCase().includes(searchTerm.toLowerCase());
+      const byCategory = selectedCategory === 'All' || i.category === selectedCategory;
+      const byLocation = selectedLocation === 'All' || i.location_name === selectedLocation;
+      return byName && byCategory && byLocation;
     });
   }, [inventory, searchTerm, selectedCategory, selectedLocation]);
 
-  // Columnas de la tabla
   const columns = [
-    { key: 'name', title: 'Producto' },
+    { key: 'productname', title: 'Producto' },
     { key: 'category', title: 'Categoría' },
-    { key: 'stock', title: 'Stock' },
-    { key: 'provider_name', title: 'Proveedor' },
     { key: 'location_name', title: 'Sede' },
-    {
-      key: 'state',
-      title: 'Estado',
-      render: (v) => <span className={`status-badge status-badge--${String(v).toLowerCase()}`}>{v}</span>,
-    },
+    { key: 'provider_name', title: 'Proveedor' },
+    { key: 'quantity', title: 'Cantidad' },
+    { key: 'min_stock', title: 'Stock mínimo' },
+    { key: 'state', title: 'Estado', render: (v) => <span className={`status-badge status-badge--${String(v).toLowerCase()}`}>{v}</span> },
   ];
 
-  // Acciones (por ahora, solo frontend)
-  const handleDelete = (inventoryid) => {
-    setInventory((prev) => prev.filter((i) => i.inventoryid !== inventoryid));
+  const onCreate = (payload) => {
+    setInventory((prev) => [
+      ...prev,
+      {
+        inventoryid: prev.length ? Math.max(...prev.map((x) => x.inventoryid)) + 1 : 1,
+        productid: payload.productid,
+        productname: products.find(p => p.productid === payload.productid)?.productname || '',
+        category: 'Flowers',
+        locationid: payload.locationid,
+        location_name: locations.find(l => l.locationid === payload.locationid)?.location_name || '',
+        providerid: payload.providerid,
+        provider_name: providers.find(pr => pr.providerid === payload.providerid)?.fullname || '',
+        quantity: payload.quantity,
+        min_stock: payload.min_stock,
+        state: payload.state,
+      },
+    ]);
+    setShowModal(false);
   };
+
+  const onEdit = (row) => { setEditing(row); setShowModal(true); };
+
+  const onSaveEdit = (payload) => {
+    setInventory((prev) => prev.map((i) => i.inventoryid === editing.inventoryid ? {
+      ...i,
+      productid: payload.productid,
+      productname: products.find(p => p.productid === payload.productid)?.productname || i.productname,
+      locationid: payload.locationid,
+      location_name: locations.find(l => l.locationid === payload.locationid)?.location_name || i.location_name,
+      providerid: payload.providerid,
+      provider_name: providers.find(pr => pr.providerid === payload.providerid)?.fullname || i.provider_name,
+      quantity: payload.quantity,
+      min_stock: payload.min_stock,
+      state: payload.state,
+    } : i));
+    setEditing(null);
+    setShowModal(false);
+  };
+
+  const handleDelete = (id) => setInventory((prev) => prev.filter((i) => i.inventoryid !== id));
 
   return (
     <div className="inventory-page">
       <div className="inventory-header">
         <h1>Inventario</h1>
-        <Button variant="primary" icon="➕" onClick={() => alert('Abrir modal de crear (frontend)')}>
-          Agregar Producto
+        <Button variant="primary" icon="➕" onClick={() => { setEditing(null); setShowModal(true); }}>
+          Agregar a inventario
         </Button>
       </div>
 
-      {/* Filtros */}
       <Card padding="medium" shadow="small" className="inventory-controls">
         <div className="controls-grid">
-          <Input
-            id="search"
-            label="Buscar"
-            placeholder="Buscar productos..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            leftIcon={<span>🔍</span>}
-          />
-          <Select
-            id="category"
-            label="Categoría"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            options={categories.map((c) => ({ label: c, value: c }))}
-          />
-          <Select
-            id="location"
-            label="Sede"
-            value={selectedLocation}
-            onChange={(e) => setSelectedLocation(e.target.value)}
-            options={[
-              { label: 'Todas', value: 'Todas' },
-              ...locations.map((loc) => ({ label: loc.location_name, value: loc.location_name })),
-            ]}
-          />
+          <Input id="search" label="Buscar" placeholder="Buscar productos..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} leftIcon={<span>🔍</span>} />
+          <Select id="category" label="Categoría" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} options={categories.map((c) => ({ label: c, value: c }))} />
+          <Select id="location" label="Sede" value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)} options={[{ label: 'All', value: 'All' }, ...locations.map(l => ({ label: l.location_name, value: l.location_name }))]} />
         </div>
       </Card>
 
-      {/* Tabla */}
       <Card padding="medium" shadow="small">
         <Table
           columns={columns}
-          data={filteredInventory}
-          selectable
-          selectedRows={selectedRows}
-          onSelectionChange={setSelectedRows}
+          data={filtered}
           actions={(row) => (
             <>
-              <Button size="small" variant="secondary" onClick={() => alert(`Editar ${row.name} (frontend)`)}>Editar</Button>
-              <Button size="small" variant="danger" onClick={() => handleDelete(row.inventoryid)}>
-                Eliminar
-              </Button>
+              <Button size="small" variant="secondary" onClick={() => onEdit(row)}>Editar</Button>
+              <Button size="small" variant="danger" onClick={() => handleDelete(row.inventoryid)}>Eliminar</Button>
             </>
           )}
         />
       </Card>
+
+      <Modal isOpen={showModal} onClose={() => { setShowModal(false); setEditing(null); }} title={editing ? 'Editar inventario' : 'Agregar a inventario'}>
+        <InventoryForm
+          initialValues={editing || undefined}
+          onSubmit={editing ? onSaveEdit : onCreate}
+          onCancel={() => { setShowModal(false); setEditing(null); }}
+          mode={editing ? 'edit' : 'create'}
+          products={products}
+          locations={locations}
+          providers={providers}
+        />
+      </Modal>
     </div>
   );
 };
