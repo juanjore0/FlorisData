@@ -4,22 +4,23 @@ import ProductForm from '@/components/business/ProductForm';
 import '../styles/Products.css';
 
 const Products = () => {
+  // Mock inicial alineado con la BD
   const [products, setProducts] = useState([
-    { id: 1, name: 'Rosas Rojas', category: 'Flores', price: 25.0, stock: 45, imageUrl: '', status: 'Available' },
-    { id: 2, name: 'Arreglo Premium', category: 'Arreglos', price: 85.0, stock: 12, imageUrl: '', status: 'Available' },
+    { productid: 1, productname: 'Rosas Rojas', description: 'Clásicas y frescas', price: 25.0, category: 'Flowers', state: 'Available', imageUrl: '' },
+    { productid: 2, productname: 'Arreglo Premium', description: 'Ideal para eventos', price: 85.0, category: 'Arrangements', state: 'Available', imageUrl: '' },
   ]);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('Todas');
+  const [selectedCategory, setSelectedCategory] = useState('All');
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
 
-  const categories = ['Todas', 'Flores', 'Arreglos', 'Accesorios'];
+  const CATEGORY_OPTIONS = ['All', 'Flowers', 'Arrangements', 'Accessories'];
 
   const filteredProducts = useMemo(() => {
-    return products.filter((product) => {
-      const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory = selectedCategory === 'Todas' || product.category === selectedCategory;
+    return products.filter((p) => {
+      const matchesSearch = p.productname.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
   }, [products, searchTerm, selectedCategory]);
@@ -28,12 +29,12 @@ const Products = () => {
     setProducts((prev) => [
       ...prev,
       {
-        id: prev.length + 1,
-        name: payload.name,
-        category: payload.category,
+        productid: prev.length ? Math.max(...prev.map((x) => x.productid)) + 1 : 1,
+        productname: payload.productname,
+        description: payload.description || '',
         price: payload.price,
-        stock: payload.stock ?? 0,
-        status: payload.status ?? 'Available',
+        category: payload.category,
+        state: payload.state,
         imageUrl: payload.imageUrl || '',
       },
     ]);
@@ -47,17 +48,28 @@ const Products = () => {
 
   const onSaveEdit = (payload) => {
     setProducts((prev) =>
-      prev.map((p) => (p.id === editing.id ? { ...p, ...payload, imageUrl: payload.imageUrl || p.imageUrl } : p))
+      prev.map((p) =>
+        p.productid === editing.productid
+          ? {
+              ...p,
+              productname: payload.productname,
+              description: payload.description || '',
+              price: payload.price,
+              category: payload.category,
+              state: payload.state,
+              imageUrl: payload.imageUrl || p.imageUrl,
+            }
+          : p
+      )
     );
     setEditing(null);
     setShowModal(false);
   };
 
-  const handleDelete = (id) => setProducts((prev) => prev.filter((p) => p.id !== id));
+  const handleDelete = (productid) => setProducts((prev) => prev.filter((p) => p.productid !== productid));
 
   return (
     <div className="products-page">
-      {/* Fila 1: título + botón */}
       <div className="products-header">
         <h1>Productos</h1>
         <Button variant="primary" onClick={() => { setEditing(null); setShowModal(true); }} icon="➕">
@@ -65,7 +77,6 @@ const Products = () => {
         </Button>
       </div>
 
-      {/* Fila 2: filtros */}
       <div className="products-filters">
         <Input
           id="search"
@@ -80,17 +91,16 @@ const Products = () => {
           label="Categoría"
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          options={categories.map((c) => ({ label: c, value: c }))}
+          options={CATEGORY_OPTIONS.map((c) => ({ label: c, value: c }))}
         />
       </div>
 
-      {/* Grid de tarjetas */}
       <div className="product-grid">
         {filteredProducts.map((p) => (
-          <Card key={p.id} className="product-card" padding="small" shadow="small">
+          <Card key={p.productid} className="product-card" padding="small" shadow="small">
             <div className="product-card__image-wrapper">
               {p.imageUrl ? (
-                <img className="product-card__image" src={p.imageUrl} alt={p.name} />
+                <img className="product-card__image" src={p.imageUrl} alt={p.productname} />
               ) : (
                 <div className="product-card__image product-card__image--empty">Sin imagen</div>
               )}
@@ -98,19 +108,23 @@ const Products = () => {
 
             <div className="product-card__body">
               <div className="product-card__header-row">
-                <h3 className="product-card__title">{p.name}</h3>
-                <span className={`status-badge status-badge--${p.status.toLowerCase()}`}>{p.status}</span>
+                <h3 className="product-card__title">{p.productname}</h3>
+                <span className={`status-badge status-badge--${p.state.toLowerCase()}`}>{p.state}</span>
               </div>
               <div className="product-card__meta">
                 <span className="product-card__category">{p.category}</span>
                 <span className="product-card__price">${Number(p.price).toFixed(2)}</span>
               </div>
-              <div className="product-card__stock">Stock: {p.stock}</div>
+              {p.description && (
+                <div className="product-card__stock" style={{ color: '#6b7280' }}>
+                  {p.description.length > 90 ? p.description.slice(0, 90) + '…' : p.description}
+                </div>
+              )}
             </div>
 
             <div className="product-card__actions">
               <Button size="small" variant="secondary" onClick={() => onEdit(p)}>Editar</Button>
-              <Button size="small" variant="danger" onClick={() => handleDelete(p.id)}>Eliminar</Button>
+              <Button size="small" variant="danger" onClick={() => handleDelete(p.productid)}>Eliminar</Button>
             </div>
           </Card>
         ))}
@@ -132,6 +146,8 @@ const Products = () => {
           onSubmit={editing ? onSaveEdit : onCreate}
           onCancel={() => { setShowModal(false); setEditing(null); }}
           mode={editing ? 'edit' : 'create'}
+          categories={['Flowers', 'Arrangements', 'Accessories']}
+          states={['Available', 'Unavailable']}
         />
       </Modal>
     </div>
