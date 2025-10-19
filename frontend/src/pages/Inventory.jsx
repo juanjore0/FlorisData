@@ -68,7 +68,6 @@ const Inventory = () => {
     { key: 'name', title: 'Producto' },
     { key: 'category', title: 'Categoría' },
     { key: 'stock', title: 'Stock' },
-    { key: 'min_stock', title: 'Stock Mínimo' },
     { key: 'provider_name', title: 'Proveedor' },
     { key: 'location_name', title: 'Sede' },
     {

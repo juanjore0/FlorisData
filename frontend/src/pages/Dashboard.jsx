@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Button, Card, MetricCard, Table } from '@/components/common';
+import ProductForm from '@/components/business/ProductForm';
 import '../styles/Dashboard.css';
 
 const Dashboard = () => {

@@ -69,6 +69,7 @@ const Products = () => {
       <div className="products-filters">
         <Input
           id="search"
+          label="Buscar"
           placeholder="Buscar productos..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -76,6 +77,7 @@ const Products = () => {
         />
         <Select
           id="category"
+          label="Categoría"
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
           options={categories.map((c) => ({ label: c, value: c }))}

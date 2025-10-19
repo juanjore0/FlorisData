@@ -24,10 +24,13 @@
 
 /* Filtros debajo de la cabecera */
 .products-filters {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  margin-bottom: 30px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   display: grid;
-  grid-template-columns: 1fr 220px; /* buscador ocupa más, categoría a la derecha */
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: 1rem;
 }
 
 @media (max-width: 700px) {
