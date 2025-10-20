@@ -16,18 +16,20 @@ const Navbar = () => {
 
   // Definir elementos del menú según rol
   const getNavItems = () => {
-    // Para empleados (roleid 3): solo Ventas
+    // Empleado (3): Ventas y Pedidos
     if (userRole === 3) {
       return [
-        { path: '/sales', icon: '💰', label: 'Ventas' }
+        { path: '/sales', icon: '💰', label: 'Ventas' },
+        { path: '/orders', icon: '📝', label: 'Pedidos' }
       ];
     }
     
-    // Para Admin (1) y Owner (2): todos los elementos excepto sales
+    // Admin (1) y Owner (2): todos, incluyendo Ventas
     return [
       { path: '/dashboard', icon: '📊', label: 'Dashboard' },
       { path: '/products', icon: '📦', label: 'Productos' },
       { path: '/inventory', icon: '📋', label: 'Inventario' },
+      { path: '/sales', icon: '💰', label: 'Ventas' },
       { path: '/customers', icon: '👥', label: 'Clientes' },
       { path: '/suppliers', icon: '🚚', label: 'Proveedores' },
       { path: '/orders', icon: '📝', label: 'Pedidos' },
@@ -35,7 +37,6 @@ const Navbar = () => {
     ];
   };
 
-  // Obtener nombre de rol para mostrar
   const getRoleName = () => {
     switch(userRole) {
       case 1: return 'Admin';
