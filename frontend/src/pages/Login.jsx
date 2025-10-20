@@ -92,14 +92,6 @@ const Login = () => {
             Iniciar Sesión
           </Button>
         </Form>
-
-        <div className="login-footer">
-          <p className="demo-credentials">
-            <strong>Credenciales de prueba:</strong>
-            <br />
-            Usuario: admin | Contraseña: 123
-          </p>
-        </div>
       </Card>
     </div>
   );
