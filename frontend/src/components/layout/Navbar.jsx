@@ -1,10 +1,36 @@
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { fetchUserData } from '../../api';
 import '../../styles/Navbar.css';
 
 const Navbar = () => {
   const navigate = useNavigate();
   const userRole = Number(localStorage.getItem('roleid'));
-  const userData = JSON.parse(localStorage.getItem('user') || '{}');
+  const [userData, setUserData] = useState({});
+
+  // Cargar datos del usuario al montar el componente
+  useEffect(() => {
+    const loadUserData = async () => {
+      try {
+        // Obtener el user ID del localStorage (guardado en el login)
+        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+        const userId = storedUser.id;
+
+        if (userId) {
+          const user = await fetchUserData(userId);
+          setUserData(user);
+          console.log('Datos del usuario:', user);
+        }
+      } catch (error) {
+        console.error('Error al obtener datos del usuario:', error);
+        // Usar datos del localStorage como fallback
+        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+        setUserData(storedUser);
+      }
+    };
+
+    loadUserData();
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('isAuthenticated');

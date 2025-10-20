@@ -12,3 +12,16 @@ export const login = async (username, password) => {
     throw error;
   }
 };
+
+// ========== OBTENER DATOS DEL USUARIO ==========
+export const fetchUserData = async (userId) => {
+  try {
+    const response = await axios.get(`${API_URL}/user/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error al obtener datos del usuario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+

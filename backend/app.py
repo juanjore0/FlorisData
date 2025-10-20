@@ -57,6 +57,35 @@ def login():
         print(f"Error en login: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
+@app.route('/api/user/<int:user_id>', methods=['GET'])
+def get_user_data(user_id):
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        query = "SELECT userid, username, fullname, email, roleid FROM users WHERE userid = %s"
+        cursor.execute(query, (user_id,))
+        user = cursor.fetchone()
+
+        cursor.close()
+        conn.close()
+
+        if not user:
+            return jsonify({'error': 'Usuario no encontrado'}), 404
+
+        return jsonify({
+            'id': user['userid'],
+            'username': user['username'],
+            'fullname': user['fullname'],
+            'email': user['email'],
+            'roleid': user['roleid']
+        })
+
+    except Exception as e:
+        print(f"Error obteniendo usuario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
