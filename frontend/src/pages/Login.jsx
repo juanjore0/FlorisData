@@ -18,6 +18,7 @@ const Login = () => {
       // Guardar el token y roleid
       localStorage.setItem('token', data.token);
       localStorage.setItem('roleid', data.roleid);
+      localStorage.setItem('isAuthenticated', 'true');
 
       // Redireccionar según roleid
       if (data.roleid === 1) {
