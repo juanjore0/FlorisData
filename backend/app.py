@@ -24,36 +24,28 @@ def login():
         data = request.get_json()
         username = data.get('username')
         password = data.get('password')
-        
+
         if not username or not password:
             return jsonify({'error': 'Username y password requeridos'}), 400
-        
-        # Conectar a BD
+
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
-        
-        # Buscar usuario
-        cursor.execute(
-            "SELECT * FROM users WHERE username = %s AND password = %s AND state = 'Active'",
-            (username, password)
-        )
+
+        # Consulta simple sin JOIN - solo users
+        query = "SELECT * FROM users WHERE username = %s AND password = %s AND state = 'Active'"
+        cursor.execute(query, (username, password))
         user = cursor.fetchone()
-        
-        if not user:
-            return jsonify({'error': 'Credenciales inválidas'}), 401
-        
-        # Obtener rol
-        cursor.execute("SELECT name FROM roles WHERE roleid = %s", (user['roleid'],))
-        role_result = cursor.fetchone()
-        role_name = role_result['name'] if role_result else 'User'
-        
+
         cursor.close()
         conn.close()
-        
-        # Respuesta exitosa
+
+        if not user:
+            return jsonify({'error': 'Credenciales inválidas'}), 401
+
+        # Devolver roleid directamente
         return jsonify({
-            'token': 'jwt-token-mock',  # Generar JWT real después
-            'role': role_name,
+            'token': 'jwt-token-mock',
+            'roleid': user['roleid'],  # ← Cambio aquí: roleid en lugar de role
             'user': {
                 'id': user['userid'],
                 'username': user['username'],
@@ -61,10 +53,10 @@ def login():
                 'email': user['email']
             }
         })
-        
     except Exception as e:
         print(f"Error en login: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

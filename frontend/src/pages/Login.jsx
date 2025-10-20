@@ -15,15 +15,21 @@ const Login = () => {
     try {
       const data = await login(credentials.username, credentials.password);
 
-      // Guardar el token en el almacenamiento local o en el estado global según sea necesario
+      // Guardar el token y roleid
       localStorage.setItem('token', data.token);
-      localStorage.setItem('role', data.role);
+      localStorage.setItem('roleid', data.roleid);
 
-      if (data.role === 'Employee') {
-        navigate('/employee');
+      // Redireccionar según roleid
+      if (data.roleid === 1) {
+        navigate('/dashboard');  // Admin
+      } else if (data.roleid === 2) {
+        navigate('/dashboard');  // Owner (también al dashboard)
+      } else if (data.roleid === 3) {
+        navigate('/employee');   // Employee
       } else {
-        navigate('/dashboard');
+        setError('Rol de usuario desconocido.');
       }
+
     } catch (err) {
       setError('Credenciales inválidas. Por favor, intenta de nuevo.');
     }
