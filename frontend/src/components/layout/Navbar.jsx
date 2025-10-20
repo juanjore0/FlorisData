@@ -3,22 +3,49 @@ import '../../styles/Navbar.css';
 
 const Navbar = () => {
   const navigate = useNavigate();
+  const userRole = Number(localStorage.getItem('roleid'));
+  const userData = JSON.parse(localStorage.getItem('user') || '{}');
 
   const handleLogout = () => {
     localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('token');
+    localStorage.removeItem('roleid');
+    localStorage.removeItem('user');
     navigate('/login');
   };
 
-  const navItems = [
-    { path: '/dashboard', icon: '📊', label: 'Dashboard' },
-    { path: '/products', icon: '📦', label: 'Productos' },
-    { path: '/inventory', icon: '📋', label: 'Inventario' },
-    { path: '/sales', icon: '💰', label: 'Ventas' },
-    { path: '/customers', icon: '👥', label: 'Clientes' },
-    { path: '/suppliers', icon: '🚚', label: 'Proveedores' },
-    { path: '/orders', icon: '📝', label: 'Pedidos' },
-    { path: '/alerts', icon: '🔔', label: 'Alertas' }
-  ];
+  // Definir elementos del menú según rol
+  const getNavItems = () => {
+    // Para empleados (roleid 3): solo Ventas
+    if (userRole === 3) {
+      return [
+        { path: '/sales', icon: '💰', label: 'Ventas' }
+      ];
+    }
+    
+    // Para Admin (1) y Owner (2): todos los elementos excepto sales
+    return [
+      { path: '/dashboard', icon: '📊', label: 'Dashboard' },
+      { path: '/products', icon: '📦', label: 'Productos' },
+      { path: '/inventory', icon: '📋', label: 'Inventario' },
+      { path: '/customers', icon: '👥', label: 'Clientes' },
+      { path: '/suppliers', icon: '🚚', label: 'Proveedores' },
+      { path: '/orders', icon: '📝', label: 'Pedidos' },
+      { path: '/alerts', icon: '🔔', label: 'Alertas' }
+    ];
+  };
+
+  // Obtener nombre de rol para mostrar
+  const getRoleName = () => {
+    switch(userRole) {
+      case 1: return 'Admin';
+      case 2: return 'Owner';
+      case 3: return 'Empleado';
+      default: return 'Usuario';
+    }
+  };
+
+  const navItems = getNavItems();
 
   return (
     <nav className="navbar">
@@ -46,10 +73,12 @@ const Navbar = () => {
 
       <div className="navbar-footer">
         <div className="user-info">
-          <div className="user-avatar">👤</div>
+          <div className="user-avatar">
+            {userRole === 1 ? '👨‍💼' : userRole === 2 ? '👑' : '👤'}
+          </div>
           <div className="user-details">
-            <p className="user-name">Administrador</p>
-            <p className="user-role">Admin</p>
+            <p className="user-name">{userData.fullname || userData.username || 'Usuario'}</p>
+            <p className="user-role">{getRoleName()}</p>
           </div>
         </div>
         <button className="logout-btn" onClick={handleLogout}>
