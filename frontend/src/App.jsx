@@ -17,18 +17,19 @@ const ProtectedRoute = ({ children, allowedRoles = [1, 2, 3] }) => {
   }
 
   if (!allowedRoles.includes(userRole)) {
-    // Si es empleado (3) y no tiene permiso, redirigir a sales
+    // Si es empleado (3) sin permiso para la ruta
     if (userRole === 3) {
+      // Ahora empleado puede ver Ventas y Pedidos
       return <Navigate to="/sales" replace />;
     }
-    // Para otros roles, redirigir a dashboard
+    // Para otros roles restringidos
     return <Navigate to="/dashboard" replace />;
   }
 
   return children;
 };
 
-// Componente para ruta raíz con verificación de autenticación
+// Componente para ruta raíz con verificación de autenticación y redirección por rol
 const RootRedirect = () => {
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
   const userRole = Number(localStorage.getItem('roleid'));
@@ -39,9 +40,9 @@ const RootRedirect = () => {
   
   // Redirigir según rol
   if (userRole === 3) {
-    return <Navigate to="/sales" replace />; // Empleado va a sales
+    return <Navigate to="/sales" replace />; // Empleado a Ventas
   } else {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/dashboard" replace />; // Admin/Owner a Dashboard
   }
 };
 
@@ -77,7 +78,7 @@ function App() {
                   <Navbar />
                   <main className="main-content">
                     <Routes>
-                      {/* Dashboard - Solo Admin(1) y Owner(2) */}
+                      {/* Dashboard - Admin(1) y Owner(2) */}
                       <Route 
                         path="/dashboard" 
                         element={
@@ -87,26 +88,27 @@ function App() {
                         } 
                       />
                       
-                      {/* Sales - SOLO para empleados(3) */}
+                      {/* Sales - Admin(1), Owner(2) y Employee(3) */}
                       <Route 
                         path="/sales" 
                         element={
-                          <ProtectedRoute allowedRoles={[3]}>
+                          <ProtectedRoute allowedRoles={[1, 2, 3]}>
                             <Sales />
                           </ProtectedRoute>
                         } 
                       />
                       
-                      {/* Resto de rutas - Solo Admin(1) y Owner(2) */}
+                      {/* Orders - Admin(1), Owner(2) y Employee(3) */}
                       <Route 
-                        path="/employee" 
+                        path="/orders" 
                         element={
-                          <ProtectedRoute allowedRoles={[1, 2]}>
-                            <Employee />
+                          <ProtectedRoute allowedRoles={[1, 2, 3]}>
+                            <Orders />
                           </ProtectedRoute>
                         } 
                       />
                       
+                      {/* Products - Admin(1) y Owner(2) */}
                       <Route 
                         path="/products" 
                         element={
@@ -116,6 +118,7 @@ function App() {
                         } 
                       />
                       
+                      {/* Inventory - Admin(1) y Owner(2) */}
                       <Route 
                         path="/inventory" 
                         element={
@@ -125,6 +128,7 @@ function App() {
                         } 
                       />
                       
+                      {/* Clientes/Proveedores/Alertas - Admin(1) y Owner(2) */}
                       <Route 
                         path="/customers" 
                         element={
@@ -139,15 +143,6 @@ function App() {
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Suppliers />
-                          </ProtectedRoute>
-                        } 
-                      />
-                      
-                      <Route 
-                        path="/orders" 
-                        element={
-                          <ProtectedRoute allowedRoles={[1, 2]}>
-                            <Orders />
                           </ProtectedRoute>
                         } 
                       />
