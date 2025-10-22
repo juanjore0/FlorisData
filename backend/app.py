@@ -3,7 +3,6 @@ from flask_cors import CORS
 import mysql.connector
 import os
 import uuid
-import bcrypt
 from werkzeug.utils import secure_filename
 from datetime import datetime, date
 
@@ -29,20 +28,6 @@ def allowed_file(filename):
     """Función para verificar extensiones permitidas"""
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-def verificar_contrasena(contrasena_plana, contrasena_hash):
-    """Verificar contraseña usando bcrypt con fallback"""
-    # Si el hash no parece un hash de bcrypt, devolver False para forzar el fallback
-    if not contrasena_hash or not isinstance(contrasena_hash, str) or not contrasena_hash.startswith("$2"):
-        return False
-    try:
-        return bcrypt.checkpw(contrasena_plana.encode('utf-8'), contrasena_hash.encode('utf-8'))
-    except Exception:
-        return False
-
-def hash_contrasena(contrasena):
-    """Crear hash de contraseña"""
-    return bcrypt.hashpw(contrasena.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-
 def serialize_datetime(obj):
     """Convierte datetime/date a string para JSON"""
     if isinstance(obj, (datetime, date)):
@@ -52,10 +37,10 @@ def serialize_datetime(obj):
 # Crear carpeta si no existe
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# ========== LOGIN CON HASH Y FALLBACK ==========
+# ========== LOGIN SIN HASH ==========
 @app.route('/api/login', methods=['POST'])
 def login():
-    """Endpoint para login de usuario con verificación de hash y fallback a texto plano (temporal)."""
+    """Endpoint para login de usuario con verificación de texto plano"""
     try:
         # 1) Leer el body con tolerancia a formatos
         data = request.get_json(silent=True) or request.form.to_dict() or {}
@@ -66,10 +51,10 @@ def login():
         username = data.get('nombre_usuario') or data.get('username')
         password = data.get('contrasena') or data.get('password')
         print("Extraído -> username:", username, "| password_len:", len(password) if password else None)
-        
+        print("====================")
+
         # 3) Validación
         if not username or not password:
-            print("ERROR: Usuario o contraseña faltante")
             return jsonify({'error': 'Usuario y contraseña requeridos'}), 400
 
         # 4) Consulta a BD
@@ -84,42 +69,17 @@ def login():
         """
         cursor.execute(query, (username,))
         user = cursor.fetchone()
-        
-        print("Usuario encontrado:", user is not None)
-        if user:
-            print("Contraseña en BD:", repr(user.get('contrasena')))
-            print("Contraseña ingresada:", repr(password))
 
         cursor.close()
         conn.close()
 
         if not user:
-            print("ERROR: Usuario no encontrado en BD")
             return jsonify({'error': 'Usuario no encontrado'}), 401
 
-        # 5) Verificación de contraseña con fallback temporal
-        password_valid = False
-        stored_password = user.get('contrasena') or ''
-        
-        # Intento bcrypt primero
-        if verificar_contrasena(password, stored_password):
-            print("Contraseña válida con bcrypt")
-            password_valid = True
-        else:
-            # Fallback a comparación en texto plano (para datos legacy)
-            if password == stored_password:
-                print("Contraseña válida con texto plano (fallback)")
-                password_valid = True
-            else:
-                print("Contraseña inválida - bcrypt falló y texto plano no coincide")
-
-        if not password_valid:
-            print("ERROR: Credenciales inválidas")
+        # 5) Verificación de contraseña en texto plano
+        if password != user['contrasena']:
             return jsonify({'error': 'Credenciales inválidas'}), 401
 
-        print("LOGIN EXITOSO")
-        print("====================")
-        
         # 6) Respuesta OK
         return jsonify({
             'token': 'jwt-token-mock',
@@ -134,34 +94,7 @@ def login():
         })
     except Exception as e:
         print(f"Error en login: {e}")
-        print("====================")
         return jsonify({'error': 'Error interno del servidor'}), 500
-
-
-# ========== ENDPOINT DE MIGRACIÓN (OPCIONAL, COMENTADO) ==========
-# Ejecuta una vez para migrar contraseñas en texto plano a bcrypt.
-# Luego deja este endpoint deshabilitado o elimínalo.
-# @app.route('/api/admin/migrate-passwords', methods=['POST'])
-# def migrate_passwords():
-#     try:
-#         conn = get_db_connection()
-#         cursor = conn.cursor(dictionary=True)
-#         cursor.execute("SELECT id_usuario, contrasena FROM usuarios")
-#         users = cursor.fetchall()
-#         updated = 0
-#         for u in users:
-#             pwd = u.get('contrasena') or ''
-#             if not pwd.startswith('$2'):
-#                 new_hash = hash_contrasena(pwd)
-#                 cursor.execute("UPDATE usuarios SET contrasena = %s WHERE id_usuario = %s", (new_hash, u['id_usuario']))
-#                 updated += 1
-#         conn.commit()
-#         cursor.close()
-#         conn.close()
-#         return jsonify({'success': True, 'updated': updated})
-#     except Exception as e:
-#         print('Error migrando contraseñas:', e)
-#         return jsonify({'error': 'Error interno del servidor'}), 500
 
 # ========== USUARIOS ==========
 @app.route('/api/user/<int:user_id>', methods=['GET'])
@@ -236,7 +169,7 @@ def get_users():
 
 @app.route('/api/users', methods=['POST'])
 def create_user():
-    """Crear nuevo usuario con contraseña hasheada y compatibilidad"""
+    """Crear nuevo usuario con contraseña en texto plano"""
     try:
         data = request.get_json()
         
@@ -261,15 +194,12 @@ def create_user():
             conn.close()
             return jsonify({'error': 'Usuario o correo ya existe'}), 400
         
-        # Hashear contraseña
-        hashed_password = hash_contrasena(contrasena)
-        
         query = """
         INSERT INTO usuarios (nombre_usuario, contrasena, nombre_completo, correo, id_rol) 
         VALUES (%s, %s, %s, %s, %s)
         """
         
-        cursor.execute(query, (nombre_usuario, hashed_password, nombre_completo, correo, id_rol))
+        cursor.execute(query, (nombre_usuario, contrasena, nombre_completo, correo, id_rol))
         
         conn.commit()
         user_id = cursor.lastrowid
