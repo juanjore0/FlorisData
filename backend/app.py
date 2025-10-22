@@ -3,7 +3,6 @@ from flask_cors import CORS
 import mysql.connector
 import os
 import uuid
-import bcrypt
 from werkzeug.utils import secure_filename
 from datetime import datetime, date
 
@@ -29,14 +28,6 @@ def allowed_file(filename):
     """Función para verificar extensiones permitidas"""
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-def verificar_contrasena(contrasena_plana, contrasena_hash):
-    """Verificar contraseña usando bcrypt"""
-    return bcrypt.checkpw(contrasena_plana.encode('utf-8'), contrasena_hash.encode('utf-8'))
-
-def hash_contrasena(contrasena):
-    """Crear hash de contraseña"""
-    return bcrypt.hashpw(contrasena.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-
 def serialize_datetime(obj):
     """Convierte datetime/date a string para JSON"""
     if isinstance(obj, (datetime, date)):
@@ -46,10 +37,10 @@ def serialize_datetime(obj):
 # Crear carpeta si no existe
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# ========== LOGIN CON HASH ==========
+# ========== LOGIN SIN HASH ==========
 @app.route('/api/login', methods=['POST'])
 def login():
-    """Endpoint para login de usuario con verificación de hash"""
+    """Endpoint para login de usuario con verificación de texto plano"""
     try:
         # 1) Leer el body con tolerancia a formatos
         data = request.get_json(silent=True) or request.form.to_dict() or {}
@@ -85,8 +76,8 @@ def login():
         if not user:
             return jsonify({'error': 'Usuario no encontrado'}), 401
 
-        # 5) Verificación de contraseña
-        if not verificar_contrasena(password, user['contrasena']):
+        # 5) Verificación de contraseña en texto plano
+        if password != user['contrasena']:
             return jsonify({'error': 'Credenciales inválidas'}), 401
 
         # 6) Respuesta OK
@@ -104,7 +95,6 @@ def login():
     except Exception as e:
         print(f"Error en login: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
-
 
 # ========== USUARIOS ==========
 @app.route('/api/user/<int:user_id>', methods=['GET'])
@@ -179,7 +169,7 @@ def get_users():
 
 @app.route('/api/users', methods=['POST'])
 def create_user():
-    """Crear nuevo usuario con contraseña hasheada y compatibilidad"""
+    """Crear nuevo usuario con contraseña en texto plano"""
     try:
         data = request.get_json()
         
@@ -204,15 +194,12 @@ def create_user():
             conn.close()
             return jsonify({'error': 'Usuario o correo ya existe'}), 400
         
-        # Hashear contraseña
-        hashed_password = hash_contrasena(contrasena)
-        
         query = """
         INSERT INTO usuarios (nombre_usuario, contrasena, nombre_completo, correo, id_rol) 
         VALUES (%s, %s, %s, %s, %s)
         """
         
-        cursor.execute(query, (nombre_usuario, hashed_password, nombre_completo, correo, id_rol))
+        cursor.execute(query, (nombre_usuario, contrasena, nombre_completo, correo, id_rol))
         
         conn.commit()
         user_id = cursor.lastrowid
