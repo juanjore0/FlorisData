@@ -2,46 +2,31 @@ import axios from 'axios';
 
 const API_URL = 'http://localhost:5000/api';
 
-// Util: normaliza el usuario del backend (español) al formato que usa el frontend
-const normalizeUser = (u) => ({
-  id: u.id || u.id_usuario,
-  username: u.username || u.nombre_usuario,
-  fullname: u.fullname || u.nombre_completo,
-  email: u.email || u.correo,
-  roleid: u.roleid || u.id_rol,
-});
-
 // ========== LOGIN ==========
 export const login = async (nombre_usuario, contrasena) => {
   try {
-    // Compatibilidad: backend acepta ambos nombres (es/en)
+    // Enviar sólo formato español para evitar duplicidad
     const payload = {
-      nombre_usuario, // español
-      contrasena,     // español
-      // Compat por backend antiguo
-      username: nombre_usuario,
-      password: contrasena,
+      nombre_usuario,
+      contrasena,
     };
 
     const response = await axios.post(`${API_URL}/login`, payload);
     const data = response.data;
 
-    // Normalizar respuesta para el frontend
-    const user = normalizeUser(data.user || {});
-    const roleid = data.roleid || user.roleid;
-
     // Persistencia
     localStorage.setItem('token', data.token || 'jwt-token-mock');
-    localStorage.setItem('roleid', String(roleid));
-    localStorage.setItem('user', JSON.stringify(user));
+    localStorage.setItem('roleid', String(data.roleid));
+    localStorage.setItem('user', JSON.stringify(data.user || {}));
     localStorage.setItem('isAuthenticated', 'true');
 
-    return { ...data, user, roleid };
+    return data;
   } catch (error) {
-    console.error('Error al iniciar sesión:', error.response?.data || error.message);
+    console.error('[translate:Error al iniciar sesión:]', error.response?.data || error.message);
     throw error;
   }
 };
+
 
 // ========== USER DATA ==========
 export const fetchUserData = async (userId) => {

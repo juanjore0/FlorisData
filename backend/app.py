@@ -51,17 +51,25 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 def login():
     """Endpoint para login de usuario con verificación de hash"""
     try:
-        data = request.get_json()
-        username = data.get('nombre_usuario') or data.get('username')  # Compatibilidad
-        password = data.get('contrasena') or data.get('password')      # Compatibilidad
+        # 1) Leer el body con tolerancia a formatos
+        data = request.get_json(silent=True) or request.form.to_dict() or {}
 
+        # 2) DEBUG: imprimir lo que está llegando
+        print("=== DEBUG LOGIN ===")
+        print("Body recibido:", data)
+        username = data.get('nombre_usuario') or data.get('username')
+        password = data.get('contrasena') or data.get('password')
+        print("Extraído -> username:", username, "| password_len:", len(password) if password else None)
+        print("====================")
+
+        # 3) Validación
         if not username or not password:
             return jsonify({'error': 'Usuario y contraseña requeridos'}), 400
 
+        # 4) Consulta a BD
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
 
-        # Consulta con nombres en español
         query = """
         SELECT u.*, r.nombre_rol 
         FROM usuarios u 
@@ -77,16 +85,17 @@ def login():
         if not user:
             return jsonify({'error': 'Usuario no encontrado'}), 401
 
-        # Verificar contraseña hasheada
+        # 5) Verificación de contraseña
         if not verificar_contrasena(password, user['contrasena']):
             return jsonify({'error': 'Credenciales inválidas'}), 401
 
+        # 6) Respuesta OK
         return jsonify({
             'token': 'jwt-token-mock',
-            'roleid': user['id_rol'],  # Mantener compatibilidad con frontend
+            'roleid': user['id_rol'],
             'user': {
                 'id': user['id_usuario'],
-                'userid': user['id_usuario'],  # Compatibilidad
+                'userid': user['id_usuario'],
                 'username': user['nombre_usuario'],
                 'fullname': user['nombre_completo'],
                 'email': user['correo']
@@ -95,6 +104,7 @@ def login():
     except Exception as e:
         print(f"Error en login: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 # ========== USUARIOS ==========
 @app.route('/api/user/<int:user_id>', methods=['GET'])
