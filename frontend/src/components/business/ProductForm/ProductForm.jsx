@@ -1,175 +1,163 @@
-import { useState, useEffect } from 'react';
-import { Form, FormGroup, FormRow, Input, Select, Button, Textarea } from '@/components/common';
+import { useState } from 'react';
+import { Button, Input, Select, FormGroup } from '@/components/common';
+import { uploadImage } from '@/api';
 
-// Ajuste al esquema real:
-// products: productname, description, price, category ('Flowers'|'Arrangements'|'Accessories'), state ('Available'|'Unavailable')
+const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, states }) => {
+  const [formData, setFormData] = useState({
+    productname: initialValues?.productname || '',
+    description: initialValues?.description || '',
+    price: initialValues?.price || '',
+    category: initialValues?.category || categories[0] || '',
+    state: initialValues?.state || states[0] || '',
+    imageUrl: initialValues?.imageUrl || ''
+  });
 
-const DEFAULT_VALUES = {
-  productname: '',
-  description: '',
-  price: '',
-  category: 'Flowers',
-  state: 'Available',
-  imageFile: null,   // para etapa de subida real
-  imageUrl: '',      // preview temporal
-};
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState(initialValues?.imageUrl || '');
 
-const ProductForm = ({
-  initialValues = DEFAULT_VALUES,
-  onSubmit,
-  onCancel,
-  mode = 'create',
-  categories = ['Flowers', 'Arrangements', 'Accessories'],
-  states = ['Available', 'Unavailable'],
-}) => {
-  const [values, setValues] = useState({ ...DEFAULT_VALUES, ...initialValues });
-  const [errors, setErrors] = useState({});
-
-  useEffect(() => {
-    setValues({ ...DEFAULT_VALUES, ...initialValues });
-    setErrors({});
-  }, [initialValues]);
-
-  const validate = () => {
-    const e = {};
-    if (!values.productname?.trim()) e.productname = 'Nombre requerido';
-    if (!values.category) e.category = 'Selecciona una categoría';
-    if (values.price === '' || isNaN(Number(values.price)) || Number(values.price) < 0) {
-      e.price = 'Precio inválido';
-    }
-    setErrors(e);
-    return Object.keys(e).length === 0;
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
   };
 
-  const handleChange = (key) => (e) => {
-    setValues((prev) => ({ ...prev, [key]: e.target.value }));
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setSelectedImage(file);
+      
+      // Crear preview local
+      const reader = new FileReader();
+      reader.onload = (e) => setPreviewUrl(e.target.result);
+      reader.readAsDataURL(file);
+    }
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!allowed.includes(file.type)) {
-      setErrors((prev) => ({ ...prev, imageFile: 'Formato no soportado (usa JPG, PNG o WEBP)' }));
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setErrors((prev) => ({ ...prev, imageFile: 'La imagen supera 5MB' }));
-      return;
-    }
-    const tempUrl = URL.createObjectURL(file);
-    setValues((prev) => ({ ...prev, imageFile: file, imageUrl: tempUrl }));
-    setErrors((prev) => ({ ...prev, imageFile: undefined }));
-  };
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setUploading(true);
 
-  const handleSubmit = (e) => {
-    e?.preventDefault?.();
-    if (!validate()) return;
-    const payload = {
-      productname: values.productname,
-      description: values.description || '',
-      price: Number(values.price),
-      category: values.category,
-      state: values.state,
-      imageFile: values.imageFile, // para backend
-      imageUrl: values.imageUrl,   // preview temporal
-    };
-    onSubmit?.(payload);
+    try {
+      let finalImageUrl = formData.imageUrl;
+
+      // Si hay una nueva imagen seleccionada, subirla
+      if (selectedImage) {
+        const uploadResult = await uploadImage(selectedImage);
+        finalImageUrl = `http://localhost:5000${uploadResult.url}`;
+      }
+
+      // Enviar datos del producto con la URL de la imagen
+      onSubmit({
+        ...formData,
+        price: parseFloat(formData.price),
+        imageUrl: finalImageUrl
+      });
+      
+    } catch (error) {
+      console.error('Error al procesar el formulario:', error);
+      alert('Error al subir la imagen. Intenta de nuevo.');
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
-    <Form onSubmit={handleSubmit}>
-      <FormRow columns={2}>
-        <FormGroup>
-          <Input
-            id="pf-productname"
-            label="Nombre del Producto"
-            value={values.productname}
-            onChange={handleChange('productname')}
-            error={errors.productname}
-            required
-          />
-        </FormGroup>
-        <FormGroup>
-          <Select
-            id="pf-category"
-            label="Categoría"
-            value={values.category}
-            onChange={handleChange('category')}
-            options={categories.map((c) => ({ label: c, value: c }))}
-            error={errors.category}
-          />
-        </FormGroup>
-      </FormRow>
+    <form onSubmit={handleSubmit} className="product-form">
+      <FormGroup>
+        <Input
+          id="productname"
+          name="productname"
+          label="Nombre del Producto"
+          value={formData.productname}
+          onChange={handleChange}
+          required
+        />
+      </FormGroup>
 
-      <FormRow columns={1}>
-        <FormGroup>
-          <Textarea
-            id="pf-description"
-            label="Descripción"
-            rows={3}
-            value={values.description}
-            onChange={handleChange('description')}
-            helperText="Opcional"
-          />
-        </FormGroup>
-      </FormRow>
+      <FormGroup>
+        <Input
+          id="description"
+          name="description"
+          label="Descripción"
+          value={formData.description}
+          onChange={handleChange}
+          multiline
+          rows={3}
+        />
+      </FormGroup>
 
-      <FormRow columns={2}>
-        <FormGroup>
-          <Input
-            id="pf-price"
-            label="Precio"
-            type="number"
-            step="0.01"
-            value={values.price}
-            onChange={handleChange('price')}
-            error={errors.price}
-            required
-          />
-        </FormGroup>
-        <FormGroup>
-          <Select
-            id="pf-state"
-            label="Estado"
-            value={values.state}
-            onChange={handleChange('state')}
-            options={states.map((s) => ({ label: s, value: s }))}
-          />
-        </FormGroup>
-      </FormRow>
+      <FormGroup>
+        <Input
+          id="price"
+          name="price"
+          label="Precio"
+          type="number"
+          step="0.01"
+          min="0"
+          value={formData.price}
+          onChange={handleChange}
+          required
+        />
+      </FormGroup>
 
-      <FormRow columns={2}>
-        <FormGroup>
-          <Input
-            id="pf-image-file"
-            label="Imagen del producto"
-            type="file"
-            accept="image/*"
-            onChange={handleFileChange}
-            error={errors.imageFile}
-          />
-          {values.imageUrl && (
-            <div style={{ marginTop: '.5rem' }}>
-              <img
-                src={values.imageUrl}
-                alt={values.productname || 'Vista previa'}
-                style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8, border: '1px solid #e5e7eb' }}
-              />
-            </div>
-          )}
-        </FormGroup>
-      </FormRow>
+      <FormGroup>
+        <Select
+          id="category"
+          name="category"
+          label="Categoría"
+          value={formData.category}
+          onChange={handleChange}
+          options={categories.map(cat => ({ label: cat, value: cat }))}
+        />
+      </FormGroup>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '.5rem', marginTop: '1rem' }}>
-        <Button variant="secondary" type="button" onClick={onCancel}>
+      <FormGroup>
+        <Select
+          id="state"
+          name="state"
+          label="Estado"
+          value={formData.state}
+          onChange={handleChange}
+          options={states.map(state => ({ label: state, value: state }))}
+        />
+      </FormGroup>
+
+      <FormGroup>
+        <label htmlFor="image" className="input-label">
+          Imagen del Producto
+        </label>
+        <input
+          id="image"
+          name="image"
+          type="file"
+          accept="image/*"
+          onChange={handleImageChange}
+          className="file-input"
+        />
+        
+        {previewUrl && (
+          <div className="image-preview">
+            <img 
+              src={previewUrl} 
+              alt="Preview" 
+              style={{ maxWidth: '200px', maxHeight: '200px', objectFit: 'cover', marginTop: '10px' }}
+            />
+          </div>
+        )}
+      </FormGroup>
+
+      <div className="form-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button variant="primary" type="submit">
-          {mode === 'edit' ? 'Guardar Cambios' : 'Crear Producto'}
+        <Button type="submit" variant="primary" disabled={uploading}>
+          {uploading ? 'Subiendo...' : (mode === 'edit' ? 'Actualizar' : 'Crear')}
         </Button>
       </div>
-    </Form>
+    </form>
   );
 };
 

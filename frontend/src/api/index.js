@@ -24,4 +24,63 @@ export const fetchUserData = async (userId) => {
   }
 };
 
+// ========== IMAGE UPLOAD ==========
+export const uploadImage = async (imageFile) => {
+  try {
+    const formData = new FormData();
+    formData.append('image', imageFile);
+
+    const response = await axios.post(`${API_URL}/upload-image`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    });
+    
+    return response.data;
+  } catch (error) {
+    console.error('Error subiendo imagen:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// ========== PRODUCTS CRUD ==========
+export const getProducts = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/products`);
+    return response.data;
+  } catch (error) {
+    console.error('Error obteniendo productos:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const createProduct = async (productData) => {
+  try {
+    const response = await axios.post(`${API_URL}/products`, productData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando producto:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateProduct = async (productId, productData) => {
+  try {
+    const response = await axios.put(`${API_URL}/products/${productId}`, productData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando producto:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const deleteProduct = async (productId) => {
+  try {
+    const response = await axios.delete(`${API_URL}/products/${productId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error eliminando producto:', error.response?.data || error.message);
+    throw error;
+  }
+};
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { login } from '../api';
+import { login } from '@/api';
 import { Card, Form, FormGroup, Input, Button } from '@/components/common';
 import '../styles/Login.css';
 

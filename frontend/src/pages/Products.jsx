@@ -1,44 +1,55 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Button, Modal, Card, Input, Select } from '@/components/common';
 import ProductForm from '@/components/business/ProductForm';
+import { getProducts, createProduct, updateProduct, deleteProduct } from '@/api';
 import '../styles/Products.css';
 
 const Products = () => {
-  // Mock inicial alineado con la BD
-  const [products, setProducts] = useState([
-    { productid: 1, productname: 'Rosas Rojas', description: 'Clásicas y frescas', price: 25.0, category: 'Flowers', state: 'Available', imageUrl: '' },
-    { productid: 2, productname: 'Arreglo Premium', description: 'Ideal para eventos', price: 85.0, category: 'Arrangements', state: 'Available', imageUrl: '' },
-  ]);
-
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState('Todas');
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
 
-  const CATEGORY_OPTIONS = ['All', 'Flowers', 'Arrangements', 'Accessories'];
+  const CATEGORY_OPTIONS = ['Todas', 'Flores', 'Arreglos', 'Accesorios'];
+
+  // Cargar productos al montar el componente
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  const loadProducts = async () => {
+    try {
+      setLoading(true);
+      const data = await getProducts();
+      setProducts(data);
+    } catch (error) {
+      console.error('Error cargando productos:', error);
+      alert('Error al cargar productos');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       const matchesSearch = p.productname.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
+      const matchesCategory = selectedCategory === 'Todas' || p.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
   }, [products, searchTerm, selectedCategory]);
 
-  const onCreate = (payload) => {
-    setProducts((prev) => [
-      ...prev,
-      {
-        productid: prev.length ? Math.max(...prev.map((x) => x.productid)) + 1 : 1,
-        productname: payload.productname,
-        description: payload.description || '',
-        price: payload.price,
-        category: payload.category,
-        state: payload.state,
-        imageUrl: payload.imageUrl || '',
-      },
-    ]);
-    setShowModal(false);
+  const onCreate = async (payload) => {
+    try {
+      await createProduct(payload);
+      await loadProducts(); // Recargar productos
+      setShowModal(false);
+      alert('Producto creado exitosamente');
+    } catch (error) {
+      console.error('Error creando producto:', error);
+      alert('Error al crear producto');
+    }
   };
 
   const onEdit = (item) => {
@@ -46,27 +57,41 @@ const Products = () => {
     setShowModal(true);
   };
 
-  const onSaveEdit = (payload) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.productid === editing.productid
-          ? {
-              ...p,
-              productname: payload.productname,
-              description: payload.description || '',
-              price: payload.price,
-              category: payload.category,
-              state: payload.state,
-              imageUrl: payload.imageUrl || p.imageUrl,
-            }
-          : p
-      )
-    );
-    setEditing(null);
-    setShowModal(false);
+  const onSaveEdit = async (payload) => {
+    try {
+      await updateProduct(editing.productid, payload);
+      await loadProducts(); // Recargar productos
+      setEditing(null);
+      setShowModal(false);
+      alert('Producto actualizado exitosamente');
+    } catch (error) {
+      console.error('Error actualizando producto:', error);
+      alert('Error al actualizar producto');
+    }
   };
 
-  const handleDelete = (productid) => setProducts((prev) => prev.filter((p) => p.productid !== productid));
+  const handleDelete = async (productid) => {
+    if (window.confirm('¿Estás seguro de que deseas eliminar este producto?')) {
+      try {
+        await deleteProduct(productid);
+        await loadProducts(); // Recargar productos
+        alert('Producto eliminado exitosamente');
+      } catch (error) {
+        console.error('Error eliminando producto:', error);
+        alert('Error al eliminar producto');
+      }
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="products-page">
+        <div style={{ textAlign: 'center', padding: '2rem' }}>
+          <p>Cargando productos...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="products-page">
@@ -100,10 +125,22 @@ const Products = () => {
           <Card key={p.productid} className="product-card" padding="small" shadow="small">
             <div className="product-card__image-wrapper">
               {p.imageUrl ? (
-                <img className="product-card__image" src={p.imageUrl} alt={p.productname} />
-              ) : (
-                <div className="product-card__image product-card__image--empty">Sin imagen</div>
-              )}
+                <img 
+                  className="product-card__image" 
+                  src={p.imageUrl.startsWith('http') ? p.imageUrl : `http://localhost:5000${p.imageUrl}`}
+                  alt={p.productname} 
+                  onError={(e) => {
+                    e.target.style.display = 'none';
+                    e.target.nextSibling.style.display = 'flex';
+                  }}
+                />
+              ) : null}
+              <div 
+                className="product-card__image product-card__image--empty"
+                style={{ display: p.imageUrl ? 'none' : 'flex' }}
+              >
+                Sin imagen
+              </div>
             </div>
 
             <div className="product-card__body">
@@ -130,7 +167,7 @@ const Products = () => {
         ))}
       </div>
 
-      {filteredProducts.length === 0 && (
+      {filteredProducts.length === 0 && !loading && (
         <div className="no-results">
           <p>😔 No se encontraron productos</p>
         </div>
@@ -146,8 +183,8 @@ const Products = () => {
           onSubmit={editing ? onSaveEdit : onCreate}
           onCancel={() => { setShowModal(false); setEditing(null); }}
           mode={editing ? 'edit' : 'create'}
-          categories={['Flowers', 'Arrangements', 'Accessories']}
-          states={['Available', 'Unavailable']}
+          categories={['Flores', 'Arreglos', 'Accesorios']}
+          states={['Disponible', 'No disponible']}
         />
       </Modal>
     </div>
