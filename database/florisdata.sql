@@ -1,8 +1,9 @@
--- Crear base de datos
-CREATE DATABASE IF NOT EXISTS florisdata CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- CREAR BASE DE DATOS
+DROP DATABASE IF EXISTS florisdata;
+CREATE DATABASE florisdata CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE florisdata;
 
--- Tabla de roles
+-- TABLA: roles
 CREATE TABLE roles (
     id_rol INT AUTO_INCREMENT PRIMARY KEY,
     nombre_rol VARCHAR(50) NOT NULL UNIQUE,
@@ -12,7 +13,7 @@ CREATE TABLE roles (
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Tabla de usuarios
+-- TABLA: usuarios
 CREATE TABLE usuarios (
     id_usuario INT AUTO_INCREMENT PRIMARY KEY,
     nombre_usuario VARCHAR(50) NOT NULL UNIQUE,
@@ -26,7 +27,7 @@ CREATE TABLE usuarios (
     FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
 );
 
--- Tabla de categorías
+-- TABLA: categorias
 CREATE TABLE categorias (
     id_categoria INT AUTO_INCREMENT PRIMARY KEY,
     nombre_categoria VARCHAR(50) NOT NULL UNIQUE,
@@ -36,7 +37,7 @@ CREATE TABLE categorias (
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Tabla de productos
+-- TABLA: productos
 CREATE TABLE productos (
     id_producto INT AUTO_INCREMENT PRIMARY KEY,
     nombre_producto VARCHAR(100) NOT NULL,
@@ -52,7 +53,7 @@ CREATE TABLE productos (
     FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria)
 );
 
--- Tabla de clientes
+-- TABLA: clientes
 CREATE TABLE clientes (
     id_cliente INT AUTO_INCREMENT PRIMARY KEY,
     nombre_completo VARCHAR(100) NOT NULL,
@@ -65,7 +66,7 @@ CREATE TABLE clientes (
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Tabla de proveedores
+-- TABLA: proveedores
 CREATE TABLE proveedores (
     id_proveedor INT AUTO_INCREMENT PRIMARY KEY,
     nombre_empresa VARCHAR(100) NOT NULL,
@@ -78,7 +79,7 @@ CREATE TABLE proveedores (
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Tabla de ventas
+-- TABLA: ventas
 CREATE TABLE ventas (
     id_venta INT AUTO_INCREMENT PRIMARY KEY,
     id_cliente INT,
@@ -93,7 +94,7 @@ CREATE TABLE ventas (
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
--- Tabla de detalles de venta
+-- TABLA: detalles_venta
 CREATE TABLE detalles_venta (
     id_detalle INT AUTO_INCREMENT PRIMARY KEY,
     id_venta INT NOT NULL,
@@ -105,7 +106,7 @@ CREATE TABLE detalles_venta (
     FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
 );
 
--- Tabla de pedidos
+-- TABLA: pedidos
 CREATE TABLE pedidos (
     id_pedido INT AUTO_INCREMENT PRIMARY KEY,
     id_cliente INT,
@@ -120,7 +121,7 @@ CREATE TABLE pedidos (
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
--- Tabla de detalles de pedido
+-- TABLA: detalles_pedido
 CREATE TABLE detalles_pedido (
     id_detalle INT AUTO_INCREMENT PRIMARY KEY,
     id_pedido INT NOT NULL,
@@ -132,7 +133,7 @@ CREATE TABLE detalles_pedido (
     FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
 );
 
--- Tabla de inventario (movimientos)
+-- TABLA: inventario
 CREATE TABLE inventario (
     id_movimiento INT AUTO_INCREMENT PRIMARY KEY,
     id_producto INT NOT NULL,
@@ -145,7 +146,7 @@ CREATE TABLE inventario (
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
--- Tabla de alertas
+-- TABLA: alertas
 CREATE TABLE alertas (
     id_alerta INT AUTO_INCREMENT PRIMARY KEY,
     titulo VARCHAR(100) NOT NULL,
