@@ -109,15 +109,7 @@ export const deleteProduct = async (productId) => {
 export const getCategories = async () => {
   try {
     const response = await axios.get(`${API_URL}/categories`);
-    // Normaliza a lo que espera el frontend en Products.jsx (usa c.name || c.category allí)
-    return (response.data || []).map(c => ({
-      categoryid: c.categoryid,
-      name: c.categoryname,     // alias 'name' para tu uso en UI
-      category: c.categoryname, // compat para el filtro que usa p.category
-      description: c.description,
-      state: c.state,
-      created_at: c.created_at,
-    }));
+    return response.data || [];
   } catch (error) {
     console.error('Error obteniendo categorías:', error.response?.data || error.message);
     throw error;
