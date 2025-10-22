@@ -78,9 +78,9 @@ function App() {
                   <Navbar />
                   <main className="main-content">
                     <Routes>
-                      {/* Dashboard - Admin(1) y Owner(2) */}
+                      {/* CAMBIO AQUÍ: Quitar el "/" inicial de todas las rutas anidadas */}
                       <Route 
-                        path="/dashboard" 
+                        path="dashboard" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Dashboard />
@@ -88,9 +88,8 @@ function App() {
                         } 
                       />
                       
-                      {/* Sales - Admin(1), Owner(2) y Employee(3) */}
                       <Route 
-                        path="/sales" 
+                        path="sales" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2, 3]}>
                             <Sales />
@@ -98,9 +97,8 @@ function App() {
                         } 
                       />
                       
-                      {/* Orders - Admin(1), Owner(2) y Employee(3) */}
                       <Route 
-                        path="/orders" 
+                        path="orders" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2, 3]}>
                             <Orders />
@@ -108,9 +106,9 @@ function App() {
                         } 
                       />
                       
-                      {/* Products - Admin(1) y Owner(2) */}
+                      {/* ESTA ERA LA RUTA PROBLEMÁTICA */}
                       <Route 
-                        path="/products" 
+                        path="products" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Products />
@@ -118,9 +116,8 @@ function App() {
                         } 
                       />
                       
-                      {/* Inventory - Admin(1) y Owner(2) */}
                       <Route 
-                        path="/inventory" 
+                        path="inventory" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Inventory />
@@ -128,9 +125,8 @@ function App() {
                         } 
                       />
                       
-                      {/* Clientes/Proveedores/Alertas - Admin(1) y Owner(2) */}
                       <Route 
-                        path="/customers" 
+                        path="customers" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Customers />
@@ -139,7 +135,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="/suppliers" 
+                        path="suppliers" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Suppliers />
@@ -148,7 +144,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="/alerts" 
+                        path="alerts" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Alerts />

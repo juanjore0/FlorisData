@@ -66,33 +66,10 @@ export const uploadImage = async (imageFile) => {
 };
 
 // ========== PRODUCTS CRUD ==========
-const normalizeProductOut = (p) => ({
-  // Lo que el backend espera (español) a partir del objeto del formulario (inglés)
-  productname: p.productname,
-  description: p.description,
-  price: p.price,
-  category: p.category,         // nombre de categoría, backend lo resuelve a id_categoria
-  state: p.state || 'Disponible',
-  imageUrl: p.imageUrl || '',
-});
-
-const normalizeProductIn = (p) => ({
-  // Lo que el frontend usa a partir de lo que devuelve el backend
-  productid: p.productid,
-  productname: p.productname,
-  description: p.description,
-  price: p.price,
-  category: p.category,
-  state: p.state,
-  imageUrl: p.imageUrl,
-  created_at: p.created_at,
-  updated_at: p.updated_at,
-});
-
 export const getProducts = async () => {
   try {
     const response = await axios.get(`${API_URL}/products`);
-    return (response.data || []).map(normalizeProductIn);
+    return response.data || [];
   } catch (error) {
     console.error('Error obteniendo productos:', error.response?.data || error.message);
     throw error;
@@ -101,8 +78,7 @@ export const getProducts = async () => {
 
 export const createProduct = async (productData) => {
   try {
-    const payload = normalizeProductOut(productData);
-    const response = await axios.post(`${API_URL}/products`, payload);
+    const response = await axios.post(`${API_URL}/products`, productData);
     return response.data;
   } catch (error) {
     console.error('Error creando producto:', error.response?.data || error.message);
@@ -112,8 +88,7 @@ export const createProduct = async (productData) => {
 
 export const updateProduct = async (productId, productData) => {
   try {
-    const payload = normalizeProductOut(productData);
-    const response = await axios.put(`${API_URL}/products/${productId}`, payload);
+    const response = await axios.put(`${API_URL}/products/${productId}`, productData);
     return response.data;
   } catch (error) {
     console.error('Error actualizando producto:', error.response?.data || error.message);
@@ -127,6 +102,24 @@ export const deleteProduct = async (productId) => {
     return response.data;
   } catch (error) {
     console.error('Error eliminando producto:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getCategories = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/categories`);
+    // Normaliza a lo que espera el frontend en Products.jsx (usa c.name || c.category allí)
+    return (response.data || []).map(c => ({
+      categoryid: c.categoryid,
+      name: c.categoryname,     // alias 'name' para tu uso en UI
+      category: c.categoryname, // compat para el filtro que usa p.category
+      description: c.description,
+      state: c.state,
+      created_at: c.created_at,
+    }));
+  } catch (error) {
+    console.error('Error obteniendo categorías:', error.response?.data || error.message);
     throw error;
   }
 };

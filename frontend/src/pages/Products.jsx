@@ -1,22 +1,22 @@
 import { useMemo, useState, useEffect } from 'react';
 import { Button, Modal, Card, Input, Select } from '@/components/common';
 import ProductForm from '@/components/business/ProductForm';
-import { getProducts, createProduct, updateProduct, deleteProduct } from '@/api';
+import { getProducts, createProduct, updateProduct, deleteProduct, getCategories } from '@/api';
 import '../styles/Products.css';
 
 const Products = () => {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Todas');
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
 
-  const CATEGORY_OPTIONS = ['Todas', 'Flores', 'Arreglos', 'Accesorios'];
-
-  // Cargar productos al montar el componente
+  // 🔹 Cargar productos y categorías al montar
   useEffect(() => {
     loadProducts();
+    loadCategories();
   }, []);
 
   const loadProducts = async () => {
@@ -32,6 +32,15 @@ const Products = () => {
     }
   };
 
+  const loadCategories = async () => {
+    try {
+      const data = await getCategories();
+      setCategories(['Todas', ...data.map((c) => c.name || c.category)]); // según tu backend
+    } catch (error) {
+      console.error('Error cargando categorías:', error);
+    }
+  };
+
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       const matchesSearch = p.productname.toLowerCase().includes(searchTerm.toLowerCase());
@@ -43,7 +52,7 @@ const Products = () => {
   const onCreate = async (payload) => {
     try {
       await createProduct(payload);
-      await loadProducts(); // Recargar productos
+      await loadProducts();
       setShowModal(false);
       alert('Producto creado exitosamente');
     } catch (error) {
@@ -60,7 +69,7 @@ const Products = () => {
   const onSaveEdit = async (payload) => {
     try {
       await updateProduct(editing.productid, payload);
-      await loadProducts(); // Recargar productos
+      await loadProducts();
       setEditing(null);
       setShowModal(false);
       alert('Producto actualizado exitosamente');
@@ -74,7 +83,7 @@ const Products = () => {
     if (window.confirm('¿Estás seguro de que deseas eliminar este producto?')) {
       try {
         await deleteProduct(productid);
-        await loadProducts(); // Recargar productos
+        await loadProducts();
         alert('Producto eliminado exitosamente');
       } catch (error) {
         console.error('Error eliminando producto:', error);
@@ -116,7 +125,7 @@ const Products = () => {
           label="Categoría"
           value={selectedCategory}
           onChange={(e) => setSelectedCategory(e.target.value)}
-          options={CATEGORY_OPTIONS.map((c) => ({ label: c, value: c }))}
+          options={categories.map((c) => ({ label: c, value: c }))}
         />
       </div>
 
@@ -125,17 +134,17 @@ const Products = () => {
           <Card key={p.productid} className="product-card" padding="small" shadow="small">
             <div className="product-card__image-wrapper">
               {p.imageUrl ? (
-                <img 
-                  className="product-card__image" 
+                <img
+                  className="product-card__image"
                   src={p.imageUrl.startsWith('http') ? p.imageUrl : `http://localhost:5000${p.imageUrl}`}
-                  alt={p.productname} 
+                  alt={p.productname}
                   onError={(e) => {
                     e.target.style.display = 'none';
                     e.target.nextSibling.style.display = 'flex';
                   }}
                 />
               ) : null}
-              <div 
+              <div
                 className="product-card__image product-card__image--empty"
                 style={{ display: p.imageUrl ? 'none' : 'flex' }}
               >
@@ -183,7 +192,7 @@ const Products = () => {
           onSubmit={editing ? onSaveEdit : onCreate}
           onCancel={() => { setShowModal(false); setEditing(null); }}
           mode={editing ? 'edit' : 'create'}
-          categories={['Flores', 'Arreglos', 'Accesorios']}
+          categories={categories.filter((c) => c !== 'Todas')} // ✅ dinámicas
           states={['Disponible', 'No disponible']}
         />
       </Modal>

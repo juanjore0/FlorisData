@@ -46,8 +46,6 @@ CREATE TABLE productos (
     id_categoria INT NOT NULL,
     estado ENUM('Disponible', 'No_Disponible') DEFAULT 'Disponible',
     url_imagen VARCHAR(255) DEFAULT '',
-    stock_minimo INT DEFAULT 0,
-    stock_actual INT DEFAULT 0,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (id_categoria) REFERENCES categorias(id_categoria)

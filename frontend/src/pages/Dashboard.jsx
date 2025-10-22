@@ -1,17 +1,16 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Button, Card, MetricCard, Table } from '@/components/common';
-import { getProducts } from '../api';
+import { getProducts } from '@/api';
 import '../styles/Dashboard.css';
 import { useNavigate } from 'react-router-dom';
 
 const Dashboard = () => {
   const navigate = useNavigate();
 
-  // Solo una declaración de stats como useState
   const [stats, setStats] = useState([
     { id: 1, title: 'Ventas Hoy', value: '$2,450', icon: '💰', color: 'green', change: '+12%', changeType: 'positive' },
     { id: 2, title: 'Pedidos Pendientes', value: '24', icon: '📦', color: 'yellow', change: '+5%', changeType: 'neutral' },
-    { id: 3, title: 'Productos', value: '0', icon: '🌸', color: 'blue'},
+    { id: 3, title: 'Productos', value: '0', icon: '🌸', color: 'blue' },
     { id: 4, title: 'Clientes', value: '89', icon: '👥', color: 'purple', change: '+15', changeType: 'positive' },
     { id: 5, title: 'Inventario Bajo', value: '12', icon: '⚠️', color: 'red', change: '-3', changeType: 'negative' },
     { id: 6, title: 'Ventas Mes', value: '$45,890', icon: '📊', color: 'green', change: '+23%', changeType: 'positive' },
@@ -20,47 +19,40 @@ const Dashboard = () => {
   const [recentProducts, setRecentProducts] = useState([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
 
-  // Un solo useEffect que carga todo
-  // En el useEffect, cuando actualizas las estadísticas:
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
         setLoadingProducts(true);
         const products = await getProducts();
         
-        // Actualizar solo el número total de productos (sin incremento)
-        setStats(prevStats => 
+        // Actualizar número total de productos
+        setStats(prevStats =>
           prevStats.map(stat => {
             if (stat.title === 'Productos') {
-              return { 
-                ...stat, 
-                value: products.length.toString()
-                // No agregamos 'change' ni 'changeType'
-              };
+              return { ...stat, value: products.length.toString() };
             }
             return stat;
           })
         );
-        
+
         // Cargar productos recientes
         const recent = products
           .sort((a, b) => {
-            if (a.created_at && b.created_at) {
-              return new Date(b.created_at) - new Date(a.created_at);
+            if (a.fecha_creacion && b.fecha_creacion) {
+              return new Date(b.fecha_creacion) - new Date(a.fecha_creacion);
             }
-            return b.productid - a.productid;
+            return b.id_producto - a.id_producto;
           })
           .slice(0, 5)
           .map(product => ({
-            id: product.productid,
-            name: product.productname,
-            category: product.category,
-            price: product.price,
-            created_at: product.created_at
+            id: product.id_producto,
+            name: product.nombre_producto,
+            category: product.category, 
+            price: product.precio,
+            created_at: product.fecha_creacion
           }));
-        
+
         setRecentProducts(recent);
-        
       } catch (error) {
         console.error('Error cargando datos del dashboard:', error);
       } finally {
@@ -75,9 +67,9 @@ const Dashboard = () => {
     { key: 'name', title: 'Producto' },
     { key: 'category', title: 'Categoría' },
     { key: 'price', title: 'Precio', render: (v) => `$${Number(v).toFixed(2)}` },
-    { 
-      key: 'created_at', 
-      title: 'Agregado', 
+    {
+      key: 'created_at',
+      title: 'Agregado',
       render: (v) => v ? new Date(v).toLocaleDateString() : 'N/A'
     },
   ]), []);
