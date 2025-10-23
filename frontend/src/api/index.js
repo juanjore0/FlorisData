@@ -22,11 +22,6 @@ export const login = async (nombre_usuario, contrasena) => {
   }
 };
 
-
-
-
-
-
 // ========== USER DATA ==========
 export const fetchUserData = async (userId) => {
   try {
@@ -105,6 +100,89 @@ export const getCategories = async () => {
     return response.data || [];
   } catch (error) {
     console.error('Error obteniendo categorías:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// ========== INVENTARIO CRUD ==========
+export const getInventory = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/inventory`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo inventario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getInventoryMovements = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/inventory/movements`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo movimientos de inventario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const createInventoryItem = async (itemData) => {
+  try {
+    const response = await axios.post(`${API_URL}/inventory`, itemData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando movimiento de inventario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateInventoryItem = async (itemId, itemData) => {
+  try {
+    const response = await axios.put(`${API_URL}/inventory/${itemId}`, itemData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando movimiento de inventario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const deleteInventoryItem = async (itemId) => {
+  try {
+    const response = await axios.delete(`${API_URL}/inventory/${itemId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error eliminando movimiento de inventario:', error.response?.data || error.message);
+    throw error;
+  } 
+};
+// ========== LOCATIONS & PROVIDERS & STATES ==========
+export const getLocations = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/locations`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo sedes:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getProviders = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/providers`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo proveedores:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+
+// Agregar esta función a tu api.js
+export const createInventoryMovement = async (movementData) => {
+  try {
+    const response = await axios.post(`${API_URL}/inventory/movement`, movementData);
+    return response.data;
+  } catch (error) {
+    console.error('Error registrando movimiento:', error.response?.data || error.message);
     throw error;
   }
 };

@@ -2,19 +2,22 @@ import { useState } from 'react';
 import { Button, Input, Select, FormGroup } from '@/components/common';
 import { uploadImage } from '@/api';
 
+
 const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, states }) => {
   const [formData, setFormData] = useState({
-    productname: initialValues?.productname || '',
-    description: initialValues?.description || '',
-    price: initialValues?.price || '',
-    category: initialValues?.category || categories[0] || '',
-    state: initialValues?.state || states[0] || '',
-    imageUrl: initialValues?.imageUrl || ''
+    nombre_producto: initialValues?.nombre_producto || '',
+    descripcion: initialValues?.descripcion || '',
+    precio: initialValues?.precio || '',
+    categoria: initialValues?.category || categories[0] || '',
+    estado: initialValues?.estado || states[0] || '',
+    url_imagen: initialValues?.url_imagen || ''
   });
+
 
   const [selectedImage, setSelectedImage] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState(initialValues?.imageUrl || '');
+  const [previewUrl, setPreviewUrl] = useState(initialValues?.url_imagen || '');
+
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -23,6 +26,7 @@ const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, stat
       [name]: value
     }));
   };
+
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -36,12 +40,15 @@ const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, stat
     }
   };
 
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setUploading(true);
 
+
     try {
-      let finalImageUrl = formData.imageUrl;
+      let finalImageUrl = formData.url_imagen;
+
 
       // Si hay una nueva imagen seleccionada, subirla
       if (selectedImage) {
@@ -49,11 +56,15 @@ const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, stat
         finalImageUrl = `http://localhost:5000${uploadResult.url}`;
       }
 
+
       // Enviar datos del producto con la URL de la imagen
       onSubmit({
-        ...formData,
-        price: parseFloat(formData.price),
-        imageUrl: finalImageUrl
+        nombre_producto: formData.nombre_producto,
+        descripcion: formData.descripcion,
+        precio: parseFloat(formData.precio),
+        categoria: formData.categoria,
+        estado: formData.estado,
+        url_imagen: finalImageUrl
       });
       
     } catch (error) {
@@ -64,66 +75,72 @@ const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, stat
     }
   };
 
+
   return (
     <form onSubmit={handleSubmit} className="product-form">
       <FormGroup>
         <Input
-          id="productname"
-          name="productname"
+          id="nombre_producto"
+          name="nombre_producto"
           label="Nombre del Producto"
-          value={formData.productname}
+          value={formData.nombre_producto}
           onChange={handleChange}
           required
         />
       </FormGroup>
 
+
       <FormGroup>
         <Input
-          id="description"
-          name="description"
+          id="descripcion"
+          name="descripcion"
           label="Descripción"
-          value={formData.description}
+          value={formData.descripcion}
           onChange={handleChange}
           multiline
           rows={3}
         />
       </FormGroup>
 
+
       <FormGroup>
         <Input
-          id="price"
-          name="price"
+          id="precio"
+          name="precio"
           label="Precio"
           type="number"
           step="0.01"
           min="0"
-          value={formData.price}
+          value={formData.precio}
           onChange={handleChange}
           required
         />
       </FormGroup>
 
+
       <FormGroup>
         <Select
-          id="category"
-          name="category"
+          id="categoria"
+          name="categoria"
           label="Categoría"
-          value={formData.category}
+          value={formData.categoria}
           onChange={handleChange}
           options={categories.map(cat => ({ label: cat, value: cat }))}
         />
       </FormGroup>
 
+
       <FormGroup>
         <Select
-          id="state"
-          name="state"
+          id="estado"
+          name="estado"
           label="Estado"
-          value={formData.state}
+          value={formData.estado}
           onChange={handleChange}
           options={states.map(state => ({ label: state, value: state }))}
         />
       </FormGroup>
+
 
       <FormGroup>
         <label htmlFor="image" className="input-label">
@@ -149,6 +166,7 @@ const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, stat
         )}
       </FormGroup>
 
+
       <div className="form-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '20px' }}>
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar
@@ -160,5 +178,6 @@ const ProductForm = ({ initialValues, onSubmit, onCancel, mode, categories, stat
     </form>
   );
 };
+
 
 export default ProductForm;

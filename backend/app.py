@@ -83,22 +83,12 @@ def login():
 
         return jsonify({
             'token': 'jwt-token-mock',
-            'usuario': user,
+            'usuario': user
         })
-
+    
     except Exception as e:
         print(f"Error en login: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
-
-
-
-
-
-
-
-
-
-
 
 
 # ========== USER DATA ==========
@@ -157,6 +147,7 @@ def get_products():
         print(f"Error obteniendo productos: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
+
 @app.route('/api/products', methods=['POST'])
 def create_product():
     """Crear nuevo producto"""
@@ -173,6 +164,10 @@ def create_product():
         
         if not all([nombre_producto, precio, categoria]):
             return jsonify({'error': 'Nombre, precio y categoría son requeridos'}), 400
+        
+        # Validar que el estado sea válido según el ENUM de la base de datos
+        if estado not in ['Disponible', 'No_Disponible']:
+            estado = 'Disponible'
         
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
@@ -215,6 +210,7 @@ def create_product():
         print(f"Error creando producto: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
+
 @app.route('/api/products/<int:product_id>', methods=['PUT'])
 def update_product(product_id):
     """Actualizar producto existente"""
@@ -242,6 +238,11 @@ def update_product(product_id):
             if categoria_obj:
                 categoria_id = categoria_obj['id_categoria']
         
+        # Obtener y validar estado
+        estado = data.get('state') or data.get('status') or data.get('estado', product['estado'])
+        if estado not in ['Disponible', 'No_Disponible']:
+            estado = product['estado']
+        
         query = """
         UPDATE productos 
         SET nombre_producto = %s, descripcion = %s, precio = %s, id_categoria = %s, estado = %s, url_imagen = %s
@@ -253,7 +254,7 @@ def update_product(product_id):
             data.get('description') or data.get('descripcion', product['descripcion']),
             float(data.get('price') or data.get('precio', product['precio'])),
             categoria_id,
-            data.get('state') or data.get('status') or data.get('estado', product['estado']),
+            estado,
             data.get('imageUrl') or data.get('imageurl') or data.get('url_imagen', product['url_imagen']),
             product_id
         ))
@@ -270,6 +271,7 @@ def update_product(product_id):
     except Exception as e:
         print(f"Error actualizando producto: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 @app.route('/api/products/<int:product_id>', methods=['DELETE'])
 def delete_product(product_id):
@@ -303,6 +305,7 @@ def delete_product(product_id):
         print(f"Error eliminando producto: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
     
+
 # ========== CATEGORÍAS ==========
 @app.route('/api/categories', methods=['GET'])
 def get_categories():
@@ -360,6 +363,404 @@ def upload_image():
     except Exception as e:
         print(f"Error subiendo imagen: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# ========== INVENTARIO (Nueva estructura con sedes y proveedores) ==========
+@app.route('/api/inventory', methods=['GET'])
+def get_inventory():
+    """Obtener inventario completo (activos e inactivos)"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+        SELECT 
+            i.id_inventario,
+            i.id_producto,
+            p.nombre_producto,
+            p.precio,
+            i.id_sede,
+            s.nombre_sede,
+            i.id_proveedor,
+            pr.nombre_completo as proveedor,
+            i.cantidad,
+            i.stock_minimo,
+            i.estado,
+            i.fecha_creacion,
+            i.fecha_actualizacion
+        FROM inventario i
+        JOIN productos p ON i.id_producto = p.id_producto
+        JOIN sedes s ON i.id_sede = s.id_sede
+        LEFT JOIN proveedores pr ON i.id_proveedor = pr.id_proveedor
+        ORDER BY i.id_inventario DESC
+        """
+        cursor.execute(query)
+        inventory = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify(inventory)
+        
+    except Exception as e:
+        print(f"Error obteniendo inventario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/inventory', methods=['POST'])
+def add_inventory():
+    """Agregar item al inventario"""
+    try:
+        data = request.get_json()
+        
+        id_producto = data.get('id_producto')
+        id_sede = data.get('id_sede')
+        id_proveedor = data.get('id_proveedor')
+        cantidad = data.get('cantidad')
+        stock_minimo = data.get('stock_minimo', 10)
+        estado = data.get('estado', 'Activo')
+        
+        if not all([id_producto, id_sede, cantidad]):
+            return jsonify({'error': 'Producto, sede y cantidad son requeridos'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Verificar si ya existe ese producto en esa sede
+        cursor.execute(
+            "SELECT * FROM inventario WHERE id_producto = %s AND id_sede = %s",
+            (id_producto, id_sede)
+        )
+        existing = cursor.fetchone()
+        
+        if existing:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Este producto ya existe en esta sede'}), 400
+        
+        query = """
+        INSERT INTO inventario (id_producto, id_sede, id_proveedor, cantidad, stock_minimo, estado) 
+        VALUES (%s, %s, %s, %s, %s, %s)
+        """
+        
+        cursor.execute(query, (
+            int(id_producto),
+            int(id_sede),
+            int(id_proveedor) if id_proveedor else None,
+            int(cantidad),
+            int(stock_minimo),
+            estado
+        ))
+        
+        conn.commit()
+        inventory_id = cursor.lastrowid
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'id_inventario': inventory_id,
+            'message': 'Inventario agregado exitosamente'
+        }), 201
+        
+    except Exception as e:
+        print(f"Error agregando inventario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/inventory/<int:id>', methods=['PUT'])
+def update_inventory(id):
+    """Actualizar item del inventario"""
+    try:
+        data = request.get_json()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Verificar si el registro existe
+        cursor.execute("SELECT * FROM inventario WHERE id_inventario = %s", (id,))
+        inventory = cursor.fetchone()
+        
+        if not inventory:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Registro de inventario no encontrado'}), 404
+        
+        # Obtener datos del request o mantener los existentes
+        id_producto = data.get('id_producto', inventory['id_producto'])
+        id_sede = data.get('id_sede', inventory['id_sede'])
+        id_proveedor = data.get('id_proveedor', inventory['id_proveedor'])
+        cantidad = data.get('cantidad', inventory['cantidad'])
+        stock_minimo = data.get('stock_minimo', inventory['stock_minimo'])
+        estado = data.get('estado', inventory['estado'])
+        
+        query = """
+        UPDATE inventario 
+        SET id_producto = %s, id_sede = %s, id_proveedor = %s, cantidad = %s, stock_minimo = %s, estado = %s
+        WHERE id_inventario = %s
+        """
+        
+        cursor.execute(query, (
+            int(id_producto),
+            int(id_sede),
+            int(id_proveedor) if id_proveedor else None,
+            int(cantidad),
+            int(stock_minimo),
+            estado,
+            id
+        ))
+        
+        conn.commit()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Inventario actualizado exitosamente'
+        })
+        
+    except Exception as e:
+        print(f"Error actualizando inventario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/inventory/<int:id>', methods=['DELETE'])
+def delete_inventory(id):
+    """Eliminar item del inventario"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Verificar si el registro existe
+        cursor.execute("SELECT * FROM inventario WHERE id_inventario = %s", (id,))
+        inventory = cursor.fetchone()
+        
+        if not inventory:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Registro de inventario no encontrado'}), 404
+        
+        # Eliminar registro (o marcarlo como inactivo)
+        # Opción 1: Eliminación física
+        cursor.execute("DELETE FROM inventario WHERE id_inventario = %s", (id,))
+        
+        # Opción 2: Eliminación lógica (comentar línea anterior y descomentar esta)
+        # cursor.execute("UPDATE inventario SET estado = 'Inactivo' WHERE id_inventario = %s", (id,))
+        
+        conn.commit()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Inventario eliminado exitosamente'
+        })
+        
+    except Exception as e:
+        print(f"Error eliminando inventario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# ========== MOVIMIENTOS DE INVENTARIO ==========
+@app.route('/api/inventory/movement', methods=['POST'])
+def register_inventory_movement():
+    """Registrar movimiento de inventario (Entrada o Salida)"""
+    try:
+        data = request.get_json()
+        
+        id_producto = data.get('id_producto')
+        id_sede = data.get('id_sede')
+        id_proveedor = data.get('id_proveedor')  # ⭐ Proveedor del movimiento
+        tipo_movimiento = data.get('tipo_movimiento', 'Entrada')
+        cantidad = data.get('cantidad')
+        stock_minimo = data.get('stock_minimo', 10)
+        motivo = data.get('motivo', '')
+        id_usuario = data.get('id_usuario', 1)
+        
+        if not all([id_producto, id_sede, cantidad]):
+            return jsonify({'error': 'Producto, sede y cantidad son requeridos'}), 400
+        
+        if tipo_movimiento not in ['Entrada', 'Salida']:
+            return jsonify({'error': 'Tipo de movimiento inválido'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Buscar o crear inventario
+        cursor.execute(
+            "SELECT * FROM inventario WHERE id_producto = %s AND id_sede = %s",
+            (id_producto, id_sede)
+        )
+        inventario = cursor.fetchone()
+        
+        if not inventario:
+            # Crear nuevo inventario
+            cursor.execute("""
+                INSERT INTO inventario (id_producto, id_sede, id_proveedor, cantidad, stock_minimo, estado) 
+                VALUES (%s, %s, %s, 0, %s, 'Activo')
+            """, (id_producto, id_sede, int(id_proveedor) if id_proveedor else None, int(stock_minimo)))
+            conn.commit()
+            
+            cursor.execute(
+                "SELECT * FROM inventario WHERE id_producto = %s AND id_sede = %s",
+                (id_producto, id_sede)
+            )
+            inventario = cursor.fetchone()
+        else:
+            # Actualizar proveedor del inventario solo si es una Entrada
+            if tipo_movimiento == 'Entrada' and id_proveedor:
+                cursor.execute(
+                    "UPDATE inventario SET id_proveedor = %s WHERE id_inventario = %s",
+                    (int(id_proveedor), inventario['id_inventario'])
+                )
+                conn.commit()
+        
+        id_inventario = inventario['id_inventario']
+        cantidad_anterior = inventario['cantidad']
+        cantidad_int = int(cantidad)
+        
+        # Calcular nueva cantidad
+        if tipo_movimiento == 'Entrada':
+            cantidad_nueva = cantidad_anterior + cantidad_int
+            if not motivo:
+                motivo = 'Entrada de mercancía'
+        elif tipo_movimiento == 'Salida':
+            if cantidad_anterior < cantidad_int:
+                cursor.close()
+                conn.close()
+                return jsonify({'error': f'Stock insuficiente. Disponible: {cantidad_anterior}'}), 400
+            cantidad_nueva = cantidad_anterior - cantidad_int
+            if not motivo:
+                motivo = 'Venta o salida de producto'
+        
+        # Actualizar inventario
+        cursor.execute(
+            "UPDATE inventario SET cantidad = %s, stock_minimo = %s WHERE id_inventario = %s",
+            (cantidad_nueva, int(stock_minimo), id_inventario)
+        )
+        
+        # ⭐ Registrar movimiento CON id_proveedor
+        cursor.execute("""
+            INSERT INTO movimientos_inventario 
+            (id_inventario, id_proveedor, tipo_movimiento, cantidad, cantidad_anterior, cantidad_nueva, motivo, id_usuario)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """, (
+            id_inventario, 
+            int(id_proveedor) if id_proveedor and tipo_movimiento == 'Entrada' else None,  # Solo guardar proveedor en Entradas
+            tipo_movimiento, 
+            cantidad_int, 
+            cantidad_anterior, 
+            cantidad_nueva, 
+            motivo, 
+            id_usuario
+        ))
+        
+        conn.commit()
+        movement_id = cursor.lastrowid
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'id_movimiento': movement_id,
+            'message': f'{tipo_movimiento} registrada exitosamente',
+            'cantidad_anterior': cantidad_anterior,
+            'cantidad_movimiento': cantidad_int,
+            'cantidad_nueva': cantidad_nueva
+        }), 201
+        
+    except Exception as e:
+        print(f"Error registrando movimiento: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/inventory/movements', methods=['GET'])
+def get_inventory_movements():
+    """Obtener historial de movimientos"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+        SELECT 
+            m.id_movimiento,
+            m.id_inventario,
+            p.id_producto,
+            p.nombre_producto,
+            s.nombre_sede,
+            pr.nombre_completo as proveedor,
+            m.tipo_movimiento,
+            m.cantidad,
+            m.cantidad_anterior,
+            m.cantidad_nueva,
+            m.motivo,
+            u.nombre_completo as usuario,
+            m.fecha_movimiento
+        FROM movimientos_inventario m
+        JOIN inventario i ON m.id_inventario = i.id_inventario
+        JOIN productos p ON i.id_producto = p.id_producto
+        JOIN sedes s ON i.id_sede = s.id_sede
+        LEFT JOIN proveedores pr ON m.id_proveedor = pr.id_proveedor
+        JOIN usuarios u ON m.id_usuario = u.id_usuario
+        ORDER BY m.fecha_movimiento DESC
+        LIMIT 200
+        """
+        
+        cursor.execute(query)
+        movements = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify(movements)
+        
+    except Exception as e:
+        print(f"Error obteniendo movimientos: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# ========== ENDPOINTS AUXILIARES ==========
+@app.route('/api/locations', methods=['GET'])
+def get_locations():
+    """Obtener todas las sedes"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = "SELECT * FROM sedes WHERE estado = 'Activo' ORDER BY nombre_sede"
+        cursor.execute(query)
+        locations = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return jsonify(locations)
+        
+    except Exception as e:
+        print(f"Error obteniendo sedes: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/providers', methods=['GET'])
+def get_providers():
+    """Obtener todos los proveedores"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = "SELECT * FROM proveedores WHERE estado = 'Activo' ORDER BY nombre_completo"
+        cursor.execute(query)
+        providers = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return jsonify(providers)
+        
+    except Exception as e:
+        print(f"Error obteniendo proveedores: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 @app.route('/api/images/<filename>')
 def get_image(filename):

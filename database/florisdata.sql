@@ -64,19 +64,6 @@ CREATE TABLE clientes (
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- TABLA: proveedores
-CREATE TABLE proveedores (
-    id_proveedor INT AUTO_INCREMENT PRIMARY KEY,
-    nombre_empresa VARCHAR(100) NOT NULL,
-    nombre_contacto VARCHAR(100),
-    correo VARCHAR(100),
-    telefono VARCHAR(20),
-    direccion TEXT,
-    estado ENUM('Activo', 'Inactivo') DEFAULT 'Activo',
-    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
 -- TABLA: ventas
 CREATE TABLE ventas (
     id_venta INT AUTO_INCREMENT PRIMARY KEY,
@@ -131,18 +118,67 @@ CREATE TABLE detalles_pedido (
     FOREIGN KEY (id_producto) REFERENCES productos(id_producto)
 );
 
--- TABLA: inventario
+-- ========== AGREGAR TABLAS NECESARIAS ==========
+
+-- TABLA: sedes
+CREATE TABLE sedes (
+    id_sede INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_sede VARCHAR(100) NOT NULL,
+    direccion VARCHAR(255),
+    telefono VARCHAR(20),
+    estado ENUM('Activo', 'Inactivo') DEFAULT 'Activo',
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- TABLA: proveedores
+CREATE TABLE proveedores (
+    id_proveedor INT AUTO_INCREMENT PRIMARY KEY,
+    nombre_completo VARCHAR(100) NOT NULL,
+    empresa VARCHAR(100),
+    telefono VARCHAR(20),
+    correo VARCHAR(100),
+    direccion VARCHAR(255),
+    estado ENUM('Activo', 'Inactivo') DEFAULT 'Activo',
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- ========== MODIFICAR TABLA INVENTARIO ==========
+-- Crear nueva tabla de inventario con la estructura correcta
 CREATE TABLE inventario (
-    id_movimiento INT AUTO_INCREMENT PRIMARY KEY,
+    id_inventario INT AUTO_INCREMENT PRIMARY KEY,
     id_producto INT NOT NULL,
+    id_sede INT NOT NULL,
+    id_proveedor INT,
+    cantidad INT NOT NULL DEFAULT 0,
+    stock_minimo INT NOT NULL DEFAULT 10,
+    estado ENUM('Activo', 'Inactivo') DEFAULT 'Activo',
+    fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_producto) REFERENCES productos(id_producto) ON DELETE CASCADE,
+    FOREIGN KEY (id_sede) REFERENCES sedes(id_sede) ON DELETE CASCADE,
+    FOREIGN KEY (id_proveedor) REFERENCES proveedores(id_proveedor) ON DELETE SET NULL,
+    UNIQUE KEY unique_product_sede (id_producto, id_sede)
+);
+
+-- ========== TABLA OPCIONAL: HISTORIAL DE MOVIMIENTOS ==========
+
+-- Si quieres mantener un historial de movimientos de inventario
+CREATE TABLE movimientos_inventario (
+    id_movimiento INT AUTO_INCREMENT PRIMARY KEY,
+    id_inventario INT NOT NULL,
     tipo_movimiento ENUM('Entrada', 'Salida', 'Ajuste') NOT NULL,
     cantidad INT NOT NULL,
-    motivo VARCHAR(100),
+    cantidad_anterior INT NOT NULL,
+    cantidad_nueva INT NOT NULL,
+    motivo TEXT,
     id_usuario INT NOT NULL,
     fecha_movimiento TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_producto) REFERENCES productos(id_producto),
+    FOREIGN KEY (id_inventario) REFERENCES inventario(id_inventario) ON DELETE CASCADE,
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
+
 
 -- TABLA: alertas
 CREATE TABLE alertas (

@@ -89,7 +89,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="sales" 
+                        path="ventas" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2, 3]}>
                             <Sales />
@@ -98,7 +98,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="orders" 
+                        path="pedidos" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2, 3]}>
                             <Orders />
@@ -106,9 +106,8 @@ function App() {
                         } 
                       />
                       
-                      {/* ESTA ERA LA RUTA PROBLEMÁTICA */}
                       <Route 
-                        path="products" 
+                        path="productos" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Products />
@@ -117,7 +116,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="inventory" 
+                        path="inventario" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Inventory />
@@ -126,7 +125,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="customers" 
+                        path="clientes" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Customers />
@@ -135,7 +134,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="suppliers" 
+                        path="proveedores" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Suppliers />
@@ -144,7 +143,7 @@ function App() {
                       />
                       
                       <Route 
-                        path="alerts" 
+                        path="alertas" 
                         element={
                           <ProtectedRoute allowedRoles={[1, 2]}>
                             <Alerts />

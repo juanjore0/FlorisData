@@ -1,148 +1,286 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Card, Input, Select, Modal, Table } from '@/components/common';
 import InventoryForm from '@/components/business/InventoryForm';
+import { 
+  getInventory, 
+  createInventoryMovement,  
+  getInventoryMovements,    
+  updateInventoryItem, 
+  deleteInventoryItem, 
+  getProducts,
+  getLocations,
+  getProviders
+} from '@/api';
 import '../styles/Inventory.css';
 
-const USE_MOCK = true;
-
-const MOCK_PRODUCTS = [
-  { productid: 1, productname: 'Rosas Rojas' },
-  { productid: 2, productname: 'Arreglo Premium' },
-  { productid: 3, productname: 'Jarrón Cristal' },
-];
-
-const MOCK_LOCATIONS = [
-  { locationid: 1, location_name: 'Sede Principal' },
-  { locationid: 2, location_name: 'Sede Centro' },
-];
-
-const MOCK_PROVIDERS = [
-  { providerid: 1, fullname: 'FloraPro' },
-  { providerid: 2, fullname: 'Arte Floral' },
-];
-
-const MOCK_INVENTORY = [
-  { inventoryid: 1, productid: 1, productname: 'Rosas Rojas', category: 'Flowers', locationid: 1, location_name: 'Sede Principal', providerid: 1, provider_name: 'FloraPro', quantity: 45, min_stock: 10, state: 'Active' },
-  { inventoryid: 2, productid: 2, productname: 'Arreglo Premium', category: 'Arrangements', locationid: 2, location_name: 'Sede Centro', providerid: 2, provider_name: 'Arte Floral', quantity: 12, min_stock: 8, state: 'Active' },
-];
 
 const Inventory = () => {
   const [inventory, setInventory] = useState([]);
+  const [movements, setMovements] = useState([]);  
   const [products, setProducts] = useState([]);
   const [locations, setLocations] = useState([]);
   const [providers, setProviders] = useState([]);
-
+  
+  const [view, setView] = useState('stock');
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedLocation, setSelectedLocation] = useState('All');
+  const [selectedSede, setSelectedSede] = useState('Todas');
+  const [selectedEstado, setSelectedEstado] = useState('Todos');
+  const [selectedMovementType, setSelectedMovementType] = useState('Todos');
 
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [loading, setLoading] = useState(false);
+
 
   useEffect(() => {
-    if (USE_MOCK) {
-      setInventory(MOCK_INVENTORY);
-      setProducts(MOCK_PRODUCTS);
-      setLocations(MOCK_LOCATIONS);
-      setProviders(MOCK_PROVIDERS);
-    } else {
-      // TODO: fetch real endpoints
-    }
+    loadData();
   }, []);
 
-  const categories = ['All', 'Flowers', 'Arrangements', 'Accessories'];
 
-  const filtered = useMemo(() => {
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [invData, movData, prodData, locData, provData] = await Promise.all([
+        getInventory(),
+        getInventoryMovements(),
+        getProducts(),
+        getLocations(),
+        getProviders()
+      ]);
+      
+      console.log('Inventory data:', invData);
+      console.log('Movements data:', movData); 
+      console.log('Products data:', prodData);
+      console.log('Locations data:', locData);
+      console.log('Providers data:', provData);
+      
+      setInventory(invData);
+      setMovements(movData);   
+      setProducts(prodData);
+      setLocations(locData);
+      setProviders(provData);
+    } catch (error) {
+      console.error('Error cargando datos:', error);
+      alert('Error al cargar datos de inventario: ' + (error.response?.data?.error || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+
+  const filteredInventory = useMemo(() => {
     return inventory.filter((i) => {
-      const byName = i.productname.toLowerCase().includes(searchTerm.toLowerCase());
-      const byCategory = selectedCategory === 'All' || i.category === selectedCategory;
-      const byLocation = selectedLocation === 'All' || i.location_name === selectedLocation;
-      return byName && byCategory && byLocation;
+      const byName = i.nombre_producto?.toLowerCase().includes(searchTerm.toLowerCase());
+      const bySede = selectedSede === 'Todas' || i.nombre_sede === selectedSede;
+      const byEstado = selectedEstado === 'Todos' || i.estado === selectedEstado;
+      return byName && bySede && byEstado;
     });
-  }, [inventory, searchTerm, selectedCategory, selectedLocation]);
+  }, [inventory, searchTerm, selectedSede, selectedEstado]);
 
-  const columns = [
-    { key: 'productname', title: 'Producto' },
-    { key: 'category', title: 'Categoría' },
-    { key: 'location_name', title: 'Sede' },
-    { key: 'provider_name', title: 'Proveedor' },
-    { key: 'quantity', title: 'Cantidad' },
-    { key: 'min_stock', title: 'Stock mínimo' },
-    { key: 'state', title: 'Estado', render: (v) => <span className={`status-badge status-badge--${String(v).toLowerCase()}`}>{v}</span> },
+
+  const filteredMovements = useMemo(() => {
+    return movements.filter((m) => {
+      const byName = m.nombre_producto?.toLowerCase().includes(searchTerm.toLowerCase());
+      const bySede = selectedSede === 'Todas' || m.nombre_sede === selectedSede;
+      const byType = selectedMovementType === 'Todos' || m.tipo_movimiento === selectedMovementType;
+      return byName && bySede && byType;
+    });
+  }, [movements, searchTerm, selectedSede, selectedMovementType]);
+
+
+  const inventoryColumns = [
+    { key: 'nombre_producto', title: 'Producto' },
+    { key: 'nombre_sede', title: 'Sede' },
+    { key: 'proveedor', title: 'Proveedor', render: (v) => v || 'Sin proveedor' },
+    { key: 'cantidad', title: 'Cantidad', render: (v) => <span className={Number(v) < 10 ? 'low-stock' : ''}>{v}</span> },
+    { key: 'stock_minimo', title: 'Stock Mínimo' },
+    { key: 'estado', title: 'Estado', render: (v) => <span className={`status-badge status-badge--${String(v).toLowerCase()}`}>{v}</span> },
   ];
 
-  const onCreate = (payload) => {
-    setInventory((prev) => [
-      ...prev,
-      {
-        inventoryid: prev.length ? Math.max(...prev.map((x) => x.inventoryid)) + 1 : 1,
-        productid: payload.productid,
-        productname: products.find(p => p.productid === payload.productid)?.productname || '',
-        category: 'Flowers',
-        locationid: payload.locationid,
-        location_name: locations.find(l => l.locationid === payload.locationid)?.location_name || '',
-        providerid: payload.providerid,
-        provider_name: providers.find(pr => pr.providerid === payload.providerid)?.fullname || '',
-        quantity: payload.quantity,
-        min_stock: payload.min_stock,
-        state: payload.state,
-      },
-    ]);
-    setShowModal(false);
+  // Actualiza las columnas de movimientos
+  const movementColumns = [
+    { key: 'nombre_producto', title: 'Producto' },
+    { key: 'nombre_sede', title: 'Sede' },
+    { key: 'proveedor', title: 'Proveedor', render: (v) => v || 'Sin proveedor' },   
+    { 
+      key: 'tipo_movimiento', 
+      title: 'Tipo', 
+      render: (v) => {
+        const colors = {
+          'Entrada': 'success',
+          'Salida': 'danger'
+        };
+        return <span className={`status-badge status-badge--${colors[v] || 'default'}`}>{v}</span>;
+      }
+    },
+    { key: 'cantidad', title: 'Cantidad' },
+    { key: 'cantidad_anterior', title: 'Cant. Anterior' },
+    { key: 'cantidad_nueva', title: 'Cant. Nueva' },
+    { key: 'motivo', title: 'Motivo', render: (v) => v || '-' },
+    { key: 'usuario', title: 'Usuario' },
+    { key: 'fecha_movimiento', title: 'Fecha', render: (v) => new Date(v).toLocaleString('es-MX') },
+  ];
+
+
+
+  const onCreate = async (payload) => {
+    try {
+      await createInventoryMovement(payload);   
+      await loadData();
+      setShowModal(false);
+      alert('Movimiento registrado exitosamente');
+    } catch (error) {
+      console.error('Error creando movimiento:', error);
+      alert('Error al registrar movimiento: ' + (error.response?.data?.error || error.message));
+    }
   };
 
-  const onEdit = (row) => { setEditing(row); setShowModal(true); };
 
-  const onSaveEdit = (payload) => {
-    setInventory((prev) => prev.map((i) => i.inventoryid === editing.inventoryid ? {
-      ...i,
-      productid: payload.productid,
-      productname: products.find(p => p.productid === payload.productid)?.productname || i.productname,
-      locationid: payload.locationid,
-      location_name: locations.find(l => l.locationid === payload.locationid)?.location_name || i.location_name,
-      providerid: payload.providerid,
-      provider_name: providers.find(pr => pr.providerid === payload.providerid)?.fullname || i.provider_name,
-      quantity: payload.quantity,
-      min_stock: payload.min_stock,
-      state: payload.state,
-    } : i));
-    setEditing(null);
-    setShowModal(false);
+  const onEdit = (row) => { 
+    setEditing(row); 
+    setShowModal(true); 
   };
 
-  const handleDelete = (id) => setInventory((prev) => prev.filter((i) => i.inventoryid !== id));
+
+  const onSaveEdit = async (payload) => {
+    try {
+      await updateInventoryItem(editing.id_inventario, payload);
+      await loadData();
+      setEditing(null);
+      setShowModal(false);
+      alert('Inventario actualizado exitosamente');
+    } catch (error) {
+      console.error('Error actualizando inventario:', error);
+      alert('Error al actualizar inventario: ' + (error.response?.data?.error || error.message));
+    }
+  };
+
+
+  const handleDelete = async (id) => {
+    if (window.confirm('¿Estás seguro de que deseas eliminar este registro?')) {
+      try {
+        await deleteInventoryItem(id);
+        await loadData();
+        alert('Inventario eliminado exitosamente');
+      } catch (error) {
+        console.error('Error eliminando inventario:', error);
+        alert('Error al eliminar inventario: ' + (error.response?.data?.error || error.message));
+      }
+    }
+  };
+
+
+  if (loading) {
+    return (
+      <div className="inventory-page">
+        <div style={{ textAlign: 'center', padding: '2rem' }}>
+          <p>Cargando inventario...</p>
+        </div>
+      </div>
+    );
+  }
+
 
   return (
     <div className="inventory-page">
       <div className="inventory-header">
         <h1>Inventario</h1>
-        <Button variant="primary" icon="➕" onClick={() => { setEditing(null); setShowModal(true); }}>
-          Agregar a inventario
-        </Button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {/* ⭐ AGREGADO: Botones para cambiar vista */}
+          <Button 
+            variant={view === 'stock' ? 'primary' : 'secondary'}
+            onClick={() => setView('stock')}
+          >
+            📦 Stock Actual
+          </Button>
+          <Button 
+            variant={view === 'movements' ? 'primary' : 'secondary'}
+            onClick={() => setView('movements')}
+          >
+            📊 Historial de Movimientos
+          </Button>
+          <Button variant="primary" icon="➕" onClick={() => { setEditing(null); setShowModal(true); }}>
+            Registrar Movimiento
+          </Button>
+        </div>
       </div>
 
       <Card padding="medium" shadow="small" className="inventory-controls">
         <div className="controls-grid">
-          <Input id="search" label="Buscar" placeholder="Buscar productos..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} leftIcon={<span>🔍</span>} />
-          <Select id="category" label="Categoría" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} options={categories.map((c) => ({ label: c, value: c }))} />
-          <Select id="location" label="Sede" value={selectedLocation} onChange={(e) => setSelectedLocation(e.target.value)} options={[{ label: 'All', value: 'All' }, ...locations.map(l => ({ label: l.location_name, value: l.location_name }))]} />
+          <Input 
+            id="search" 
+            label="Buscar" 
+            placeholder="Buscar productos..." 
+            value={searchTerm} 
+            onChange={(e) => setSearchTerm(e.target.value)} 
+            leftIcon={<span>🔍</span>} 
+          />
+          
+          <Select 
+            id="sede" 
+            label="Sede" 
+            value={selectedSede} 
+            onChange={(e) => setSelectedSede(e.target.value)} 
+            options={[
+              { label: 'Todas', value: 'Todas' },
+              ...locations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede }))
+            ]} 
+          />
+          
+          {view === 'stock' ? (
+            <Select 
+              id="estado" 
+              label="Estado" 
+              value={selectedEstado} 
+              onChange={(e) => setSelectedEstado(e.target.value)} 
+              options={[
+                { label: 'Todos', value: 'Todos' },
+                { label: 'Activo', value: 'Activo' },
+                { label: 'Inactivo', value: 'Inactivo' }
+              ]} 
+            />
+          ) : (
+            <Select 
+              id="movement-type" 
+              label="Tipo de Movimiento" 
+              value={selectedMovementType} 
+              onChange={(e) => setSelectedMovementType(e.target.value)} 
+              options={[
+                { label: 'Todos', value: 'Todos' },
+                { label: 'Entrada', value: 'Entrada' },
+                { label: 'Salida', value: 'Salida' }
+              ]} 
+            />
+          )}
         </div>
       </Card>
 
       <Card padding="medium" shadow="small">
-        <Table
-          columns={columns}
-          data={filtered}
-          actions={(row) => (
-            <>
-              <Button size="small" variant="secondary" onClick={() => onEdit(row)}>Editar</Button>
-              <Button size="small" variant="danger" onClick={() => handleDelete(row.inventoryid)}>Eliminar</Button>
-            </>
-          )}
-        />
+        {/* ⭐ AGREGADO: Tabla dinámica según vista */}
+        {view === 'stock' ? (
+          <Table
+            columns={inventoryColumns}
+            data={filteredInventory}
+            actions={(row) => (
+              <>
+                <Button size="small" variant="secondary" onClick={() => onEdit(row)}>Editar</Button>
+                <Button size="small" variant="danger" onClick={() => handleDelete(row.id_inventario)}>Eliminar</Button>
+              </>
+            )}
+          />
+        ) : (
+          <Table
+            columns={movementColumns}
+            data={filteredMovements}
+          />
+        )}
       </Card>
 
-      <Modal isOpen={showModal} onClose={() => { setShowModal(false); setEditing(null); }} title={editing ? 'Editar inventario' : 'Agregar a inventario'}>
+      <Modal 
+        isOpen={showModal} 
+        onClose={() => { setShowModal(false); setEditing(null); }} 
+        title={editing ? 'Editar Inventario' : 'Registrar Movimiento'}
+      >
         <InventoryForm
           initialValues={editing || undefined}
           onSubmit={editing ? onSaveEdit : onCreate}

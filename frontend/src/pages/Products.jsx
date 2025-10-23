@@ -4,6 +4,7 @@ import ProductForm from '@/components/business/ProductForm';
 import { getProducts, createProduct, updateProduct, deleteProduct, getCategories } from '@/api';
 import '../styles/Products.css';
 
+
 const Products = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -13,11 +14,13 @@ const Products = () => {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
 
+
   // 🔹 Cargar productos y categorías al montar
   useEffect(() => {
     loadProducts();
     loadCategories();
   }, []);
+
 
   const loadProducts = async () => {
     try {
@@ -32,6 +35,7 @@ const Products = () => {
     }
   };
 
+
   const loadCategories = async () => {
     try {
       const data = await getCategories();
@@ -41,13 +45,15 @@ const Products = () => {
     }
   };
 
+
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
-      const matchesSearch = p.productname.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesSearch = p.nombre_producto.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = selectedCategory === 'Todas' || p.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
   }, [products, searchTerm, selectedCategory]);
+
 
   const onCreate = async (payload) => {
     try {
@@ -61,14 +67,16 @@ const Products = () => {
     }
   };
 
+
   const onEdit = (item) => {
     setEditing(item);
     setShowModal(true);
   };
 
+
   const onSaveEdit = async (payload) => {
     try {
-      await updateProduct(editing.productid, payload);
+      await updateProduct(editing.id_producto, payload);
       await loadProducts();
       setEditing(null);
       setShowModal(false);
@@ -79,10 +87,11 @@ const Products = () => {
     }
   };
 
-  const handleDelete = async (productid) => {
+
+  const handleDelete = async (id_producto) => {
     if (window.confirm('¿Estás seguro de que deseas eliminar este producto?')) {
       try {
-        await deleteProduct(productid);
+        await deleteProduct(id_producto);
         await loadProducts();
         alert('Producto eliminado exitosamente');
       } catch (error) {
@@ -91,6 +100,7 @@ const Products = () => {
       }
     }
   };
+
 
   if (loading) {
     return (
@@ -102,6 +112,7 @@ const Products = () => {
     );
   }
 
+
   return (
     <div className="products-page">
       <div className="products-header">
@@ -110,6 +121,7 @@ const Products = () => {
           Nuevo Producto
         </Button>
       </div>
+
 
       <div className="products-filters">
         <Input
@@ -129,15 +141,16 @@ const Products = () => {
         />
       </div>
 
+
       <div className="product-grid">
         {filteredProducts.map((p) => (
-          <Card key={p.productid} className="product-card" padding="small" shadow="small">
+          <Card key={p.id_producto} className="product-card" padding="small" shadow="small">
             <div className="product-card__image-wrapper">
-              {p.imageUrl ? (
+              {p.url_imagen ? (
                 <img
                   className="product-card__image"
-                  src={p.imageUrl.startsWith('http') ? p.imageUrl : `http://localhost:5000${p.imageUrl}`}
-                  alt={p.productname}
+                  src={p.url_imagen.startsWith('http') ? p.url_imagen : `http://localhost:5000${p.url_imagen}`}
+                  alt={p.nombre_producto}
                   onError={(e) => {
                     e.target.style.display = 'none';
                     e.target.nextSibling.style.display = 'flex';
@@ -146,41 +159,45 @@ const Products = () => {
               ) : null}
               <div
                 className="product-card__image product-card__image--empty"
-                style={{ display: p.imageUrl ? 'none' : 'flex' }}
+                style={{ display: p.url_imagen ? 'none' : 'flex' }}
               >
                 Sin imagen
               </div>
             </div>
 
+
             <div className="product-card__body">
               <div className="product-card__header-row">
-                <h3 className="product-card__title">{p.productname}</h3>
-                <span className={`status-badge status-badge--${p.state.toLowerCase()}`}>{p.state}</span>
+                <h3 className="product-card__title">{p.nombre_producto}</h3>
+                <span className={`status-badge status-badge--${p.estado.toLowerCase().replace('_', '-')}`}>{p.estado}</span>
               </div>
               <div className="product-card__meta">
                 <span className="product-card__category">{p.category}</span>
-                <span className="product-card__price">${Number(p.price).toFixed(2)}</span>
+                <span className="product-card__price">${Number(p.precio).toFixed(2)}</span>
               </div>
-              {p.description && (
+              {p.descripcion && (
                 <div className="product-card__stock" style={{ color: '#6b7280' }}>
-                  {p.description.length > 90 ? p.description.slice(0, 90) + '…' : p.description}
+                  {p.descripcion.length > 90 ? p.descripcion.slice(0, 90) + '…' : p.descripcion}
                 </div>
               )}
             </div>
 
+
             <div className="product-card__actions">
               <Button size="small" variant="secondary" onClick={() => onEdit(p)}>Editar</Button>
-              <Button size="small" variant="danger" onClick={() => handleDelete(p.productid)}>Eliminar</Button>
+              <Button size="small" variant="danger" onClick={() => handleDelete(p.id_producto)}>Eliminar</Button>
             </div>
           </Card>
         ))}
       </div>
+
 
       {filteredProducts.length === 0 && !loading && (
         <div className="no-results">
           <p>😔 No se encontraron productos</p>
         </div>
       )}
+
 
       <Modal
         isOpen={showModal}
@@ -193,7 +210,7 @@ const Products = () => {
           onCancel={() => { setShowModal(false); setEditing(null); }}
           mode={editing ? 'edit' : 'create'}
           categories={categories.filter((c) => c !== 'Todas')} // ✅ dinámicas
-          states={['Disponible', 'No disponible']}
+          states={['Disponible', 'No_Disponible']}
         />
       </Modal>
     </div>

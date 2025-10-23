@@ -74,14 +74,6 @@ const Dashboard = () => {
     },
   ]), []);
 
-  const actions = (row) => (
-    <>
-      <Button size="small" variant="primary" onClick={() => navigate('/products')}>
-        Editar
-      </Button>
-    </>
-  );
-
   return (
     <div className="dashboard">
       <div className="dashboard-header">
@@ -107,7 +99,7 @@ const Dashboard = () => {
         <Card padding="medium" shadow="small" className="recent-products">
           <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2>Productos Recientes</h2>
-            <Button variant="outline" onClick={() => navigate('/products')}>
+            <Button variant="outline" onClick={() => navigate('/productos')}>
               Ver todos
             </Button>
           </div>
@@ -120,7 +112,6 @@ const Dashboard = () => {
             <Table 
               columns={productColumns} 
               data={recentProducts}
-              actions={actions}
             />
           ) : (
             <div style={{ textAlign: 'center', padding: '2rem', color: '#6b7280' }}>
@@ -128,7 +119,7 @@ const Dashboard = () => {
               <Button 
                 variant="primary" 
                 size="small" 
-                onClick={() => navigate('/products')}
+                onClick={() => navigate('/productos')}
                 style={{ marginTop: '1rem' }}
               >
                 Agregar primer producto
@@ -140,10 +131,10 @@ const Dashboard = () => {
         <Card padding="medium" shadow="small" className="quick-actions">
           <h2>Acciones Rápidas</h2>
           <div className="actions-grid">
-            <Button variant="primary" icon="🛒" onClick={() => navigate('/sales')}>Nueva Venta</Button>
-            <Button variant="success" icon="➕" onClick={() => navigate('/products')}>Agregar Producto</Button>
-            <Button variant="warning" icon="📋" onClick={() => navigate('/orders')}>Ver Pedidos</Button>
-            <Button variant="outline" icon="📈" onClick={() => navigate('/reports')}>Reportes</Button>
+            <Button variant="primary" icon="🛒" onClick={() => navigate('/ventas')}>Nueva Venta</Button>
+            <Button variant="success" icon="➕" onClick={() => navigate('/productos')}>Agregar Producto</Button>
+            <Button variant="warning" icon="📋" onClick={() => navigate('/pedidos')}>Ver Pedidos</Button>
+            <Button variant="outline" icon="📈" onClick={() => navigate('/reportes')}>Reportes</Button>
           </div>
         </Card>
       </div>

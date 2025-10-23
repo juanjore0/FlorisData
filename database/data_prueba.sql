@@ -39,11 +39,17 @@ INSERT INTO clientes (nombre_completo, correo, telefono, direccion, tipo_cliente
 ('Luis Fernando Gómez', 'luis.gomez@email.com', '555-0103', 'Calle Flores 789, Ciudad', 'VIP'),
 ('Restaurant El Jardín', 'contacto@eljardin.com', '555-0104', 'Plaza Central 321, Ciudad', 'Corporativo');
 
--- Insertar proveedores
-INSERT INTO proveedores (nombre_empresa, nombre_contacto, correo, telefono, direccion) VALUES
-('Vivero San José', 'Roberto Fernández', 'roberto@viverosanjose.com', '555-2001', 'Carretera Norte Km 15'),
-('Flores del Valle', 'Carmen Ruiz', 'carmen@floresvalle.com', '555-2002', 'Zona Industrial Lote 45'),
-('Accesorios Florales Ltda', 'Pedro Morales', 'ventas@accflorales.com', '555-2003', 'Calle Comercio 678');
+-- Insertar sedes de ejemplo
+INSERT INTO sedes (nombre_sede, direccion, telefono, estado) VALUES
+('Sede Principal', 'Av. Principal 123', '555-0001', 'Activo'),
+('Sede Centro', 'Calle Centro 456', '555-0002', 'Activo'),
+('Sede Norte', 'Zona Norte 789', '555-0003', 'Activo');
+
+-- Insertar proveedores de ejemplo
+INSERT INTO proveedores (nombre_completo, empresa, telefono, correo, estado) VALUES
+('FloraPro', 'FloraPro S.A.', '555-1001', 'contacto@florapro.com', 'Activo'),
+('Arte Floral', 'Arte Floral Ltd.', '555-1002', 'ventas@artefloral.com', 'Activo'),
+('Flores del Campo', 'Flores del Campo', '555-1003', 'info@floresdelcampo.com', 'Activo');
 
 -- Insertar algunas ventas de ejemplo
 INSERT INTO ventas (id_cliente, id_usuario, total, metodo_pago, estado, notas) VALUES
