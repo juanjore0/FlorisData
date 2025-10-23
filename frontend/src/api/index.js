@@ -5,43 +5,35 @@ const API_URL = 'http://localhost:5000/api';
 // ========== LOGIN ==========
 export const login = async (nombre_usuario, contrasena) => {
   try {
-    // Enviar sólo formato español para evitar duplicidad
-    const payload = {
-      nombre_usuario,
-      contrasena,
-    };
-
+    const payload = { nombre_usuario, contrasena };
     const response = await axios.post(`${API_URL}/login`, payload);
     const data = response.data;
 
-    // Persistencia
+    // Guardar datos del login
     localStorage.setItem('token', data.token || 'jwt-token-mock');
-    localStorage.setItem('roleid', String(data.roleid));
-    localStorage.setItem('user', JSON.stringify(data.user || {}));
+    localStorage.setItem('usuario', JSON.stringify(data.usuario || {}));
+    localStorage.setItem('id_rol', String(data.usuario?.id_rol || ''));
     localStorage.setItem('isAuthenticated', 'true');
 
     return data;
   } catch (error) {
-    console.error('[translate:Error al iniciar sesión:]', error.response?.data || error.message);
+    console.error('Error al iniciar sesión:', error.response?.data || error.message);
     throw error;
   }
 };
+
+
+
+
 
 
 // ========== USER DATA ==========
 export const fetchUserData = async (userId) => {
   try {
     const response = await axios.get(`${API_URL}/user/${userId}`);
-    const u = response.data;
-    return normalizeUser({
-      id: u.id,
-      username: u.username,
-      fullname: u.fullname,
-      email: u.email,
-      roleid: u.roleid,
-    });
+    return response.data || {};
   } catch (error) {
-    console.error('Error al obtener datos del usuario:', error.response?.data || error.message);
+    console.error('Error obteniendo datos del usuario:', error.response?.data || error.message);
     throw error;
   }
 };
@@ -106,6 +98,7 @@ export const deleteProduct = async (productId) => {
   }
 };
 
+// ========== CATEGORIES ==========
 export const getCategories = async () => {
   try {
     const response = await axios.get(`${API_URL}/categories`);

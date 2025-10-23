@@ -35,7 +35,7 @@ const Products = () => {
   const loadCategories = async () => {
     try {
       const data = await getCategories();
-      setCategories(['Todas', ...data.map((c) => c.name || c.category)]); // según tu backend
+      setCategories(['Todas', ...data.map((c) => c.nombre_categoria)]);
     } catch (error) {
       console.error('Error cargando categorías:', error);
     }

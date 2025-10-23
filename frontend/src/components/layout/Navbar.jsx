@@ -5,16 +5,15 @@ import '../../styles/Navbar.css';
 
 const Navbar = () => {
   const navigate = useNavigate();
-  const userRole = Number(localStorage.getItem('roleid'));
+  const userRole = Number(localStorage.getItem('id_rol')); // ← Cambiado
   const [userData, setUserData] = useState({});
 
   // Cargar datos del usuario al montar el componente
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        // Obtener el user ID del localStorage (guardado en el login)
-        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-        const userId = storedUser.id;
+        const storedUser = JSON.parse(localStorage.getItem('usuario') || '{}'); // ← Cambiado
+        const userId = storedUser.id_usuario; // ← Coincide con la BD
 
         if (userId) {
           const user = await fetchUserData(userId);
@@ -23,8 +22,7 @@ const Navbar = () => {
         }
       } catch (error) {
         console.error('Error al obtener datos del usuario:', error);
-        // Usar datos del localStorage como fallback
-        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+        const storedUser = JSON.parse(localStorage.getItem('usuario') || '{}');
         setUserData(storedUser);
       }
     };
@@ -35,8 +33,8 @@ const Navbar = () => {
   const handleLogout = () => {
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('token');
-    localStorage.removeItem('roleid');
-    localStorage.removeItem('user');
+    localStorage.removeItem('id_rol'); // ← Cambiado
+    localStorage.removeItem('usuario'); // ← Cambiado
     navigate('/login');
   };
 
@@ -45,28 +43,28 @@ const Navbar = () => {
     // Empleado (3): Ventas y Pedidos
     if (userRole === 3) {
       return [
-        { path: '/sales', icon: '💰', label: 'Ventas' },
-        { path: '/orders', icon: '📝', label: 'Pedidos' }
+        { path: '/ventas', icon: '💰', label: 'Ventas' },
+        { path: '/pedidos', icon: '📝', label: 'Pedidos' }
       ];
     }
-    
+
     // Admin (1) y Owner (2): todos, incluyendo Ventas
     return [
       { path: '/dashboard', icon: '📊', label: 'Dashboard' },
-      { path: '/products', icon: '📦', label: 'Productos' },
-      { path: '/inventory', icon: '📋', label: 'Inventario' },
-      { path: '/sales', icon: '💰', label: 'Ventas' },
-      { path: '/customers', icon: '👥', label: 'Clientes' },
-      { path: '/suppliers', icon: '🚚', label: 'Proveedores' },
-      { path: '/orders', icon: '📝', label: 'Pedidos' },
-      { path: '/alerts', icon: '🔔', label: 'Alertas' }
+      { path: '/productos', icon: '📦', label: 'Productos' },
+      { path: '/inventario', icon: '📋', label: 'Inventario' },
+      { path: '/ventas', icon: '💰', label: 'Ventas' },
+      { path: '/clientes', icon: '👥', label: 'Clientes' },
+      { path: '/proveedores', icon: '🚚', label: 'Proveedores' },
+      { path: '/pedidos', icon: '📝', label: 'Pedidos' },
+      { path: '/alertas', icon: '🔔', label: 'Alertas' }
     ];
   };
 
   const getRoleName = () => {
-    switch(userRole) {
-      case 1: return 'Admin';
-      case 2: return 'Owner';
+    switch (userRole) {
+      case 1: return 'Administrador';
+      case 2: return 'Propietario';
       case 3: return 'Empleado';
       default: return 'Usuario';
     }
@@ -87,8 +85,8 @@ const Navbar = () => {
       <ul className="navbar-menu">
         {navItems.map((item) => (
           <li key={item.path}>
-            <NavLink 
-              to={item.path} 
+            <NavLink
+              to={item.path}
               className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}
             >
               <span className="nav-icon">{item.icon}</span>
@@ -104,7 +102,9 @@ const Navbar = () => {
             {userRole === 1 ? '👨‍💼' : userRole === 2 ? '👑' : '👤'}
           </div>
           <div className="user-details">
-            <p className="user-name">{userData.fullname || userData.username || 'Usuario'}</p>
+            <p className="user-name">
+              {userData.nombre_completo || userData.nombre_usuario || 'Usuario'}
+            </p>
             <p className="user-role">{getRoleName()}</p>
           </div>
         </div>

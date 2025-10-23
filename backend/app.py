@@ -37,66 +37,98 @@ def serialize_datetime(obj):
 # Crear carpeta si no existe
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# ========== LOGIN SIN HASH ==========
+# ========== LOGIN ==========
 @app.route('/api/login', methods=['POST'])
 def login():
-    """Endpoint para login de usuario con verificación de texto plano"""
+    """Endpoint para login de usuario (texto plano, versión compatible con BD FlorisData)"""
     try:
         # 1) Leer el body con tolerancia a formatos
         data = request.get_json(silent=True) or request.form.to_dict() or {}
 
-        # 2) DEBUG: imprimir lo que está llegando
         print("=== DEBUG LOGIN ===")
         print("Body recibido:", data)
-        username = data.get('nombre_usuario') or data.get('username')
-        password = data.get('contrasena') or data.get('password')
-        print("Extraído -> username:", username, "| password_len:", len(password) if password else None)
+        nombre_usuario = data.get('nombre_usuario')
+        contrasena = data.get('contrasena')
+        print("Extraído -> nombre_usuario:", nombre_usuario, "| password_len:", len(contrasena) if contrasena else None)
         print("====================")
 
-        # 3) Validación
-        if not username or not password:
+        # 2) Validación
+        if not nombre_usuario or not contrasena:
             return jsonify({'error': 'Usuario y contraseña requeridos'}), 400
 
-        # 4) Consulta a BD
+        # 3) Consulta a la BD
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
 
         query = """
-        SELECT u.*, r.nombre_rol 
-        FROM usuarios u 
-        JOIN roles r ON u.id_rol = r.id_rol 
+        SELECT u.*, r.nombre_rol
+        FROM usuarios u
+        JOIN roles r ON u.id_rol = r.id_rol
         WHERE u.nombre_usuario = %s AND u.estado = 'Activo'
         """
-        cursor.execute(query, (username,))
+        cursor.execute(query, (nombre_usuario,))
         user = cursor.fetchone()
 
         cursor.close()
         conn.close()
 
         if not user:
-            return jsonify({'error': 'Usuario no encontrado'}), 401
+            return jsonify({'error': 'Usuario no encontrado o inactivo'}), 401
 
-        # 5) Verificación de contraseña en texto plano
-        if password != user['contrasena']:
+        # 4) Comparar contraseñas (texto plano)
+        if contrasena != user['contrasena']:
+            print("Contraseña incorrecta")
             return jsonify({'error': 'Credenciales inválidas'}), 401
+  
 
-        # 6) Respuesta OK
         return jsonify({
             'token': 'jwt-token-mock',
-            'roleid': user['id_rol'],
-            'user': {
-                'id': user['id_usuario'],
-                'userid': user['id_usuario'],
-                'username': user['nombre_usuario'],
-                'fullname': user['nombre_completo'],
-                'email': user['correo']
-            }
+            'usuario': user,
         })
+
     except Exception as e:
         print(f"Error en login: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
-# ========== USUARIOS ==========
+
+
+
+
+
+
+
+
+
+
+
+# ========== USER DATA ==========
+@app.route('/api/user/<int:user_id>', methods=['GET'])
+def get_user(user_id):
+    """Obtener datos del usuario por ID"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+        SELECT u.*, r.nombre_rol 
+        FROM usuarios u 
+        JOIN roles r ON u.id_rol = r.id_rol 
+        WHERE u.id_usuario = %s
+        """
+        cursor.execute(query, (user_id,))
+        user = cursor.fetchone()
+        
+        cursor.close()
+        conn.close()
+        
+        if not user:
+            return jsonify({'error': 'Usuario no encontrado'}), 404
+
+        return jsonify(user)
+
+    except Exception as e:
+        print(f"Error obteniendo datos de usuario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
 
 
 # ========== PRODUCTOS ==========
@@ -212,7 +244,7 @@ def update_product(product_id):
         
         query = """
         UPDATE productos 
-        SET nombre_producto = %s, descripcion = %s, precio = %s, id_categoria = %s, estado = %s, url_imagen = %s        WHERE id_producto = %s
+        SET nombre_producto = %s, descripcion = %s, precio = %s, id_categoria = %s, estado = %s, url_imagen = %s
         WHERE id_producto = %s
         """
         

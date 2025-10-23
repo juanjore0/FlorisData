@@ -5,33 +5,26 @@ import { Card, Form, FormGroup, Input, Button } from '@/components/common';
 import '../styles/Login.css';
 
 const Login = () => {
-  const [credentials, setCredentials] = useState({ username: '', password: '' });
+  const [credentials, setCredentials] = useState({ nombre_usuario: '', contrasena: '' });
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleSubmit = async(e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-
     try {
-      const data = await login(credentials.username, credentials.password);
+      const data = await login(credentials.nombre_usuario, credentials.contrasena);
+      const usuario = data.usuario;
 
-      // Guardar el token y roleid
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('roleid', data.roleid);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      localStorage.setItem('isAuthenticated', 'true');
-
-      // Redireccionar según roleid
-      if (data.roleid === 1) {
-        navigate('/dashboard');  // Admin
-      } else if (data.roleid === 2) {
-        navigate('/dashboard');  // Owner (también al dashboard)
-      } else if (data.roleid === 3) {
-        navigate('/employee');   // Employee
+      // Redirigir según el rol del usuario
+      if (usuario.id_rol === 1) {
+        navigate('/dashboard');  // Administrador
+      } else if (usuario.id_rol === 2) {
+        navigate('/dashboard');  // Propietario
+      } else if (usuario.id_rol === 3) {
+        navigate('/employee');   // Empleado
       } else {
         setError('Rol de usuario desconocido.');
       }
-
     } catch (err) {
       setError('Credenciales inválidas. Por favor, intenta de nuevo.');
     }
@@ -59,11 +52,11 @@ const Login = () => {
         <Form onSubmit={handleSubmit} className="login-form">
           <FormGroup>
             <Input
-              id="username"
-              name="username"
+              id="nombre_usuario"
+              name="nombre_usuario"
               label="Usuario"
               placeholder="Ingresa tu usuario"
-              value={credentials.username}
+              value={credentials.nombre_usuario}
               onChange={handleChange}
               required
             />
@@ -71,12 +64,12 @@ const Login = () => {
 
           <FormGroup>
             <Input
-              id="password"
-              name="password"
+              id="contrasena"
+              name="contrasena"
               type="password"
               label="Contraseña"
               placeholder="Ingresa tu contraseña"
-              value={credentials.password}
+              value={credentials.contrasena}
               onChange={handleChange}
               required
             />
