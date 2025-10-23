@@ -276,6 +276,7 @@ const Inventory = () => {
         )}
       </Card>
 
+      // En Inventory.jsx, dentro del Modal
       <Modal 
         isOpen={showModal} 
         onClose={() => { setShowModal(false); setEditing(null); }} 
@@ -288,9 +289,10 @@ const Inventory = () => {
           mode={editing ? 'edit' : 'create'}
           products={products}
           locations={locations}
-          providers={providers}
+          providers={providers.filter(p => p.estado === 'Activo')}
         />
       </Modal>
+
     </div>
   );
 };

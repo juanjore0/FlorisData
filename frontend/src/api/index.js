@@ -186,3 +186,67 @@ export const createInventoryMovement = async (movementData) => {
     throw error;
   }
 };
+
+
+// ========== PROVEEDORES CRUD ==========
+export const createProvider = async (providerData) => {
+  try {
+    const response = await axios.post(`${API_URL}/providers`, providerData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando proveedor:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateProvider = async (providerId, providerData) => {
+  try {
+    const response = await axios.put(`${API_URL}/providers/${providerId}`, providerData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando proveedor:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const deleteProvider = async (providerId) => {
+  try {
+    const response = await axios.delete(`${API_URL}/providers/${providerId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error eliminando proveedor:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+
+// ========== CLIENTES CRUD ==========
+export const getCustomers = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/customers`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo clientes:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const createCustomer = async (customerData) => {
+  try {
+    const response = await axios.post(`${API_URL}/customers`, customerData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando cliente:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateCustomer = async (customerId, customerData) => {
+  try {
+    const response = await axios.put(`${API_URL}/customers/${customerId}`, customerData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando cliente:', error.response?.data || error.message);
+    throw error;
+  }
+};

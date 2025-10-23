@@ -53,12 +53,11 @@ CREATE TABLE productos (
 
 -- TABLA: clientes
 CREATE TABLE clientes (
-    id_cliente INT AUTO_INCREMENT PRIMARY KEY,
+    id_cliente INT(11) NOT NULL PRIMARY KEY,
     nombre_completo VARCHAR(100) NOT NULL,
     correo VARCHAR(100),
     telefono VARCHAR(20),
     direccion TEXT,
-    tipo_cliente ENUM('Regular', 'VIP', 'Corporativo') DEFAULT 'Regular',
     estado ENUM('Activo', 'Inactivo') DEFAULT 'Activo',
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -145,7 +144,6 @@ CREATE TABLE proveedores (
 );
 
 -- ========== MODIFICAR TABLA INVENTARIO ==========
--- Crear nueva tabla de inventario con la estructura correcta
 CREATE TABLE inventario (
     id_inventario INT AUTO_INCREMENT PRIMARY KEY,
     id_producto INT NOT NULL,
@@ -164,10 +162,10 @@ CREATE TABLE inventario (
 
 -- ========== TABLA OPCIONAL: HISTORIAL DE MOVIMIENTOS ==========
 
--- Si quieres mantener un historial de movimientos de inventario
 CREATE TABLE movimientos_inventario (
     id_movimiento INT AUTO_INCREMENT PRIMARY KEY,
     id_inventario INT NOT NULL,
+    id_proveedor INT,
     tipo_movimiento ENUM('Entrada', 'Salida', 'Ajuste') NOT NULL,
     cantidad INT NOT NULL,
     cantidad_anterior INT NOT NULL,
@@ -176,6 +174,7 @@ CREATE TABLE movimientos_inventario (
     id_usuario INT NOT NULL,
     fecha_movimiento TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (id_inventario) REFERENCES inventario(id_inventario) ON DELETE CASCADE,
+    FOREIGN KEY (id_proveedor) REFERENCES proveedores(id_proveedor),
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
