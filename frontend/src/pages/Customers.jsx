@@ -8,7 +8,6 @@ import {
 } from '@/api';
 import '../styles/Customers.css';    
 
-
 const Customers = () => {
   const [customers, setCustomers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -37,9 +36,9 @@ const Customers = () => {
 
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
-      const byName = c.nombre_completo?.toLowerCase().includes(searchTerm.toLowerCase());
+      const byId = c.id_cliente?.toString().includes(searchTerm.toLowerCase());
       const byEstado = selectedEstado === 'Todos' || c.estado === selectedEstado;
-      return byName && byEstado;
+      return byId && byEstado;
     });
   }, [customers, searchTerm, selectedEstado]);  
 
@@ -123,7 +122,7 @@ const Customers = () => {
           <Input 
             id="search" 
             label="Buscar" 
-            placeholder="Buscar por nombre..."   
+            placeholder="Buscar por id..."   
             value={searchTerm} 
             onChange={(e) => setSearchTerm(e.target.value)} 
             leftIcon={<span>🔍</span>} 
@@ -149,8 +148,7 @@ const Customers = () => {
           data={filteredCustomers} 
           actions={(row) => (
             <>
-              <Button size="small" variant="secondary" onClick={() => onEdit(row)}>Editar</Button>
-              <Button size="small" variant="danger" onClick={() => handleDelete(row.id_cliente)}>Eliminar</Button>   
+              <Button size="small" variant="secondary" onClick={() => onEdit(row)}>Editar</Button> 
             </>
           )}
         />

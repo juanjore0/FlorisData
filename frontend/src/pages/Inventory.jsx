@@ -256,7 +256,6 @@ const Inventory = () => {
       </Card>
 
       <Card padding="medium" shadow="small">
-        {/* ⭐ AGREGADO: Tabla dinámica según vista */}
         {view === 'stock' ? (
           <Table
             columns={inventoryColumns}
@@ -276,7 +275,6 @@ const Inventory = () => {
         )}
       </Card>
 
-      // En Inventory.jsx, dentro del Modal
       <Modal 
         isOpen={showModal} 
         onClose={() => { setShowModal(false); setEditing(null); }} 

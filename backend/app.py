@@ -887,13 +887,32 @@ def delete_provider(provider_id):
 
 
 # ========== CLIENTES CRUD ==========
-@app.route('/api/clients', methods=['POST'])
-def create_client():
+@app.route('/api/customers', methods=['GET'])
+def get_customers():
+    """Obtener todos los clientes"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = "SELECT * FROM clientes ORDER BY nombre_completo ASC"
+        cursor.execute(query)
+        customers = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return jsonify(customers)
+        
+    except Exception as e:
+        print(f"Error obteniendo clientes: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/customers', methods=['POST'])
+def create_customer():
     """Crear nuevo cliente con ID manual"""
     try:
         data = request.get_json()
         
-        id_cliente = data.get('id_cliente')  # ⭐ Ahora se recibe del frontend
+        id_cliente = data.get('id_cliente')
         nombre_completo = data.get('nombre_completo')
         telefono = data.get('telefono', '')
         correo = data.get('correo', '')
@@ -940,8 +959,8 @@ def create_client():
         return jsonify({'error': 'Error interno del servidor'}), 500
 
 
-@app.route('/api/clients/<int:client_id>', methods=['PUT'])
-def update_client(client_id):
+@app.route('/api/customers/<int:customer_id>', methods=['PUT'])
+def update_customer(customer_id):
     """Actualizar cliente existente"""
     try:
         data = request.get_json()
@@ -950,10 +969,10 @@ def update_client(client_id):
         cursor = conn.cursor(dictionary=True)
         
         # Verificar si el cliente existe
-        cursor.execute("SELECT * FROM clientes WHERE id_cliente = %s", (client_id,))
-        client = cursor.fetchone()
+        cursor.execute("SELECT * FROM clientes WHERE id_cliente = %s", (customer_id,))
+        customer = cursor.fetchone()
         
-        if not client:
+        if not customer:
             cursor.close()
             conn.close()
             return jsonify({'error': 'Cliente no encontrado'}), 404
@@ -965,12 +984,12 @@ def update_client(client_id):
         """
         
         cursor.execute(query, (
-            data.get('nombre_completo', client['nombre_completo']),
-            data.get('telefono', client['telefono']),
-            data.get('correo', client['correo']),
-            data.get('direccion', client['direccion']),
-            data.get('estado', client['estado']),
-            client_id
+            data.get('nombre_completo', customer['nombre_completo']),
+            data.get('telefono', customer['telefono']),
+            data.get('correo', customer['correo']),
+            data.get('direccion', customer['direccion']),
+            data.get('estado', customer['estado']),
+            customer_id
         ))
         
         conn.commit()
@@ -987,27 +1006,6 @@ def update_client(client_id):
         return jsonify({'error': 'Error interno del servidor'}), 500
 
 
-@app.route('/api/clients/<int:client_id>', methods=['GET'])
-def get_client(client_id):
-    """Obtener datos del cliente por ID"""
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
-        
-        cursor.execute("SELECT * FROM clientes WHERE id_cliente = %s", (client_id,))
-        client = cursor.fetchone()
-        
-        cursor.close()
-        conn.close()
-        
-        if not client:
-            return jsonify({'error': 'Cliente no encontrado'}), 404
-
-        return jsonify(client)
-
-    except Exception as e:
-        print(f"Error obteniendo datos de cliente: {e}")
-        return jsonify({'error': 'Error interno del servidor'}), 500
 
 
 
