@@ -40,7 +40,7 @@ const OrderDetails = ({ order }) => {
             )}
             {order.cliente_direccion && (
               <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
-                <strong>Dirección:</strong> {order.cliente_direccion}
+                <strong>Dirección Cliente:</strong> {order.cliente_direccion}
               </p>
             )}
           </div>
@@ -68,6 +68,22 @@ const OrderDetails = ({ order }) => {
             </p>
           </div>
         </div>
+        
+        {/* ⭐ NUEVA: Dirección de Entrega Destacada */}
+        {order.direccion_entrega && (
+          <div style={{ 
+            marginTop: '1rem', 
+            padding: '0.75rem', 
+            backgroundColor: '#dbeafe', 
+            borderRadius: '0.375rem',
+            borderLeft: '4px solid #3b82f6'
+          }}>
+            <strong style={{ fontSize: '0.875rem', color: '#1e40af' }}>📍 Dirección de Entrega:</strong>
+            <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.875rem', color: '#1e3a8a', fontWeight: '500' }}>
+              {order.direccion_entrega}
+            </p>
+          </div>
+        )}
         
         {order.notas && (
           <div style={{ marginTop: '1rem', padding: '0.75rem', backgroundColor: '#f9fafb', borderRadius: '0.375rem' }}>

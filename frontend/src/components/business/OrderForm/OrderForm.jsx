@@ -2,15 +2,17 @@ import { useState, useEffect } from 'react';
 import { Form, FormGroup, FormRow, Input, Select, Button, Card } from '@/components/common';
 
 const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', customers = [], products = [], locations = [] }) => {
+  
   const [formData, setFormData] = useState({
     id_cliente: '',
     id_sede: '',
     fecha_entrega: '',
+    direccion_entrega: '',  // ⭐ AGREGADO
     estado: 'Pendiente',
     notas: '',
     ...(initialValues || {})
   });
-
+  
   const [items, setItems] = useState([]);
   const [currentItem, setCurrentItem] = useState({
     id_producto: '',
@@ -112,6 +114,11 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
       return;
     }
 
+    if (!formData.direccion_entrega) {
+      alert('Debe especificar la dirección de entrega');
+      return;
+    }
+
     if (mode === 'create' && items.length === 0) {
       alert('Debe agregar al menos un producto');
       return;
@@ -136,7 +143,8 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
 
   return (
     <Form onSubmit={handleSubmit}>
-      <FormRow columns={mode === 'edit' ? 4 : 3}>
+      {/* Primera fila: Cliente, Sede, Fecha, Estado */}
+      <FormRow columns={4}>
         <FormGroup>
           <Select
             id="order-customer"
@@ -185,21 +193,34 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
           />
         </FormGroup>
 
-        {mode === 'edit' && (
-          <FormGroup>
-            <Select
-              id="order-status"
-              label="Estado"
-              value={formData.estado}
-              onChange={handleChange('estado')}
-              options={[
-                { label: 'Pendiente', value: 'Pendiente' },
-                { label: 'En Proceso', value: 'En_Proceso' },
-              ]}
-              required
-            />
-          </FormGroup>
-        )}
+        <FormGroup>
+          <Select
+            id="order-status"
+            label="Estado"
+            value={formData.estado}
+            onChange={handleChange('estado')}
+            options={[
+              { label: 'Pendiente', value: 'Pendiente' },
+              { label: 'En Proceso', value: 'En_Proceso' },
+            ]}
+            required
+          />
+        </FormGroup>
+      </FormRow>
+
+      {/* ⭐ Segunda fila: Dirección de Entrega */}
+      <FormRow columns={1}>
+        <FormGroup>
+          <Input
+            id="order-address"
+            label="Dirección de Entrega"
+            type="text"
+            value={formData.direccion_entrega}
+            onChange={handleChange('direccion_entrega')}
+            placeholder="Dirección completa donde se entregará el pedido..."
+            required
+          />
+        </FormGroup>
       </FormRow>
 
       {mode === 'create' && (

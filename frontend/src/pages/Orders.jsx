@@ -36,6 +36,9 @@ const Orders = () => {
   const loadData = async () => {
     try {
       setLoading(true);
+      
+      console.log('🔄 Cargando datos...'); // ⭐ DEBUG
+      
       const [ordersData, customersData, productsData, locationsData] = await Promise.all([
         getOrders(),
         getCustomers(),
@@ -43,17 +46,23 @@ const Orders = () => {
         getLocations()
       ]);
       
+      console.log('📦 Orders:', ordersData); // ⭐ DEBUG
+      console.log('👥 Customers:', customersData); // ⭐ DEBUG
+      console.log('🛍️ Products:', productsData); // ⭐ DEBUG
+      console.log('🏢 Locations:', locationsData); // ⭐ DEBUG
+      
       setOrders(ordersData);
       setCustomers(customersData);
       setProducts(productsData);
       setLocations(locationsData);
     } catch (error) {
-      console.error('Error cargando datos:', error);
+      console.error('❌ Error cargando datos:', error);
       alert('Error al cargar datos: ' + (error.response?.data?.error || error.message));
     } finally {
       setLoading(false);
     }
   };
+
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
@@ -161,7 +170,7 @@ const Orders = () => {
     }
 
     try {
-        await completeOrder(orderId, { id_usuario: 1 }); // ⭐ Ya no se necesita id_sede
+        await completeOrder(orderId, { id_usuario: 1 }); 
         await loadData();
         setShowDetailsModal(false);
         alert('Pedido completado exitosamente');
@@ -273,6 +282,7 @@ const Orders = () => {
           mode={editing ? 'edit' : 'create'}
           customers={customers}
           products={products}
+          locations={locations}
         />
       </Modal>
 

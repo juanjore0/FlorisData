@@ -1404,7 +1404,6 @@ def get_order(order_id):
         return jsonify({'error': 'Error interno del servidor'}), 500
 
 
-# Actualizar create_order para guardar id_sede
 @app.route('/api/orders', methods=['POST'])
 def create_order():
     """Crear nuevo pedido personalizado"""
@@ -1415,6 +1414,7 @@ def create_order():
         id_usuario = data.get('id_usuario', 1)
         id_sede = data.get('id_sede')
         fecha_entrega = data.get('fecha_entrega')
+        direccion_entrega = data.get('direccion_entrega', '')  # ⭐ AGREGADO
         productos = data.get('productos', [])
         notas = data.get('notas', '')
         
@@ -1435,11 +1435,11 @@ def create_order():
         
         total = sum(float(p['cantidad']) * float(p['precio_unitario']) for p in productos)
         
-        # ⭐ ACTUALIZADO: Incluir id_sede en INSERT
+        # ⭐ ACTUALIZADO: Agregar direccion_entrega
         cursor.execute("""
-            INSERT INTO pedidos (id_cliente, id_usuario, id_sede, fecha_entrega, total, estado, notas)
-            VALUES (%s, %s, %s, %s, %s, 'Pendiente', %s)
-        """, (id_cliente, id_usuario, id_sede, fecha_entrega, total, notas))
+            INSERT INTO pedidos (id_cliente, id_usuario, id_sede, fecha_entrega, direccion_entrega, total, estado, notas)
+            VALUES (%s, %s, %s, %s, %s, %s, 'Pendiente', %s)
+        """, (id_cliente, id_usuario, id_sede, fecha_entrega, direccion_entrega, total, notas))
         
         id_pedido = cursor.lastrowid
         
@@ -1470,7 +1470,48 @@ def create_order():
         return jsonify({'error': 'Error interno del servidor'}), 500
 
 
-# Actualizar complete_order para usar id_sede del pedido
+@app.route('/api/orders/<int:order_id>', methods=['PUT'])
+def update_order(order_id):
+    """Actualizar pedido (estado, fecha, dirección, notas)"""
+    try:
+        data = request.get_json()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("SELECT * FROM pedidos WHERE id_pedido = %s", (order_id,))
+        order = cursor.fetchone()
+        
+        if not order:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Pedido no encontrado'}), 404
+        
+        nuevo_estado = data.get('estado', order['estado'])
+        nueva_fecha = data.get('fecha_entrega', order['fecha_entrega'])
+        nueva_direccion = data.get('direccion_entrega', order.get('direccion_entrega', ''))  # ⭐ AGREGADO
+        nuevas_notas = data.get('notas', order['notas'])
+        
+        cursor.execute("""
+            UPDATE pedidos 
+            SET estado = %s, fecha_entrega = %s, direccion_entrega = %s, notas = %s
+            WHERE id_pedido = %s
+        """, (nuevo_estado, nueva_fecha, nueva_direccion, nuevas_notas, order_id))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Pedido actualizado exitosamente'
+        })
+        
+    except Exception as e:
+        print(f"Error actualizando pedido: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
 @app.route('/api/orders/<int:order_id>/complete', methods=['POST'])
 def complete_order(order_id):
     """Completar pedido y descontar inventario de la sede registrada"""
