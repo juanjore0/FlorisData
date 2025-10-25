@@ -1006,6 +1006,576 @@ def update_customer(customer_id):
         return jsonify({'error': 'Error interno del servidor'}), 500
 
 
+# ========== VENTAS CRUD ==========
+@app.route('/api/sales', methods=['GET'])
+def get_sales():
+    """Obtener todas las ventas"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+        SELECT 
+            v.*,
+            c.nombre_completo as cliente,
+            u.nombre_completo as vendedor,
+            (SELECT COUNT(*) FROM detalles_venta WHERE id_venta = v.id_venta) as items_count
+        FROM ventas v
+        LEFT JOIN clientes c ON v.id_cliente = c.id_cliente
+        JOIN usuarios u ON v.id_usuario = u.id_usuario
+        ORDER BY v.fecha_venta DESC
+        LIMIT 200
+        """
+        
+        cursor.execute(query)
+        sales = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return jsonify(sales)
+        
+    except Exception as e:
+        print(f"Error obteniendo ventas: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/sales/<int:sale_id>', methods=['GET'])
+def get_sale(sale_id):
+    """Obtener detalles de una venta específica"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Obtener venta
+        cursor.execute("""
+            SELECT 
+                v.*,
+                c.nombre_completo as cliente,
+                c.telefono as cliente_telefono,
+                u.nombre_completo as vendedor
+            FROM ventas v
+            LEFT JOIN clientes c ON v.id_cliente = c.id_cliente
+            JOIN usuarios u ON v.id_usuario = u.id_usuario
+            WHERE v.id_venta = %s
+        """, (sale_id,))
+        sale = cursor.fetchone()
+        
+        if not sale:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Venta no encontrada'}), 404
+        
+        # Obtener detalles de la venta
+        cursor.execute("""
+            SELECT 
+                dv.*,
+                p.nombre_producto,
+                p.url_imagen
+            FROM detalles_venta dv
+            JOIN productos p ON dv.id_producto = p.id_producto
+            WHERE dv.id_venta = %s
+        """, (sale_id,))
+        sale['detalles'] = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify(sale)
+        
+    except Exception as e:
+        print(f"Error obteniendo venta: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/sales', methods=['POST'])
+def create_sale():
+    """Crear nueva venta y descontar inventario automáticamente"""
+    try:
+        data = request.get_json()
+        
+        id_cliente = data.get('id_cliente')
+        id_usuario = data.get('id_usuario', 1)
+        id_sede = data.get('id_sede')
+        productos = data.get('productos', [])
+        metodo_pago = data.get('metodo_pago', 'Efectivo')
+        notas = data.get('notas', '')
+        
+        if not productos or len(productos) == 0:
+            return jsonify({'error': 'Debe agregar al menos un producto'}), 400
+        
+        if not id_sede:
+            return jsonify({'error': 'Debe seleccionar una sede'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Calcular total
+        total = sum(float(p['cantidad']) * float(p['precio_unitario']) for p in productos)
+        
+        # Crear venta
+        cursor.execute("""
+            INSERT INTO ventas (id_cliente, id_usuario, total, metodo_pago, estado, notas)
+            VALUES (%s, %s, %s, %s, 'Completada', %s)
+        """, (id_cliente, id_usuario, total, metodo_pago, notas))
+        
+        id_venta = cursor.lastrowid
+        
+        # Procesar cada producto
+        for producto in productos:
+            id_producto = int(producto['id_producto'])
+            cantidad = int(producto['cantidad'])
+            precio_unitario = float(producto['precio_unitario'])
+            subtotal = cantidad * precio_unitario
+            
+            # Verificar stock disponible
+            cursor.execute("""
+                SELECT * FROM inventario 
+                WHERE id_producto = %s AND id_sede = %s
+            """, (id_producto, id_sede))
+            
+            inventario = cursor.fetchone()
+            
+            if not inventario:
+                conn.rollback()
+                cursor.close()
+                conn.close()
+                return jsonify({'error': f'Producto {id_producto} no disponible en esta sede'}), 400
+            
+            if inventario['cantidad'] < cantidad:
+                conn.rollback()
+                cursor.close()
+                conn.close()
+                return jsonify({
+                    'error': f'Stock insuficiente para producto {id_producto}. Disponible: {inventario["cantidad"]}, Solicitado: {cantidad}'
+                }), 400
+            
+            # Insertar detalle de venta
+            cursor.execute("""
+                INSERT INTO detalles_venta (id_venta, id_producto, cantidad, precio_unitario, subtotal)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (id_venta, id_producto, cantidad, precio_unitario, subtotal))
+            
+            # Actualizar inventario
+            cantidad_anterior = inventario['cantidad']
+            cantidad_nueva = cantidad_anterior - cantidad
+            
+            cursor.execute("""
+                UPDATE inventario 
+                SET cantidad = %s 
+                WHERE id_inventario = %s
+            """, (cantidad_nueva, inventario['id_inventario']))
+            
+            # Registrar movimiento
+            cursor.execute("""
+                INSERT INTO movimientos_inventario 
+                (id_inventario, tipo_movimiento, cantidad, cantidad_anterior, cantidad_nueva, motivo, id_usuario)
+                VALUES (%s, 'Salida', %s, %s, %s, %s, %s)
+            """, (
+                inventario['id_inventario'],
+                cantidad,
+                cantidad_anterior,
+                cantidad_nueva,
+                f'Venta #{id_venta}',
+                id_usuario
+            ))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'id_venta': id_venta,
+            'total': total,
+            'message': 'Venta registrada exitosamente'
+        }), 201
+        
+    except Exception as e:
+        print(f"Error creando venta: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/sales/<int:sale_id>', methods=['PUT'])
+def update_sale(sale_id):
+    """Actualizar estado de una venta"""
+    try:
+        data = request.get_json()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("SELECT * FROM ventas WHERE id_venta = %s", (sale_id,))
+        sale = cursor.fetchone()
+        
+        if not sale:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Venta no encontrada'}), 404
+        
+        nuevo_estado = data.get('estado', sale['estado'])
+        nuevas_notas = data.get('notas', sale['notas'])
+        
+        cursor.execute("""
+            UPDATE ventas 
+            SET estado = %s, notas = %s
+            WHERE id_venta = %s
+        """, (nuevo_estado, nuevas_notas, sale_id))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Venta actualizada exitosamente'
+        })
+        
+    except Exception as e:
+        print(f"Error actualizando venta: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/sales/<int:sale_id>/cancel', methods=['POST'])
+def cancel_sale(sale_id):
+    """Cancelar venta y devolver productos al inventario"""
+    try:
+        data = request.get_json()
+        id_sede = data.get('id_sede')
+        id_usuario = data.get('id_usuario', 1)
+        
+        if not id_sede:
+            return jsonify({'error': 'Debe especificar la sede'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("SELECT * FROM ventas WHERE id_venta = %s", (sale_id,))
+        venta = cursor.fetchone()
+        
+        if not venta:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Venta no encontrada'}), 404
+        
+        if venta['estado'] == 'Cancelada':
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Esta venta ya está cancelada'}), 400
+        
+        cursor.execute("SELECT * FROM detalles_venta WHERE id_venta = %s", (sale_id,))
+        detalles = cursor.fetchall()
+        
+        # Devolver productos al inventario
+        for detalle in detalles:
+            id_producto = detalle['id_producto']
+            cantidad = detalle['cantidad']
+            
+            cursor.execute("""
+                SELECT * FROM inventario 
+                WHERE id_producto = %s AND id_sede = %s
+            """, (id_producto, id_sede))
+            
+            inventario = cursor.fetchone()
+            
+            if inventario:
+                cantidad_anterior = inventario['cantidad']
+                cantidad_nueva = cantidad_anterior + cantidad
+                
+                cursor.execute("""
+                    UPDATE inventario 
+                    SET cantidad = %s 
+                    WHERE id_inventario = %s
+                """, (cantidad_nueva, inventario['id_inventario']))
+                
+                cursor.execute("""
+                    INSERT INTO movimientos_inventario 
+                    (id_inventario, tipo_movimiento, cantidad, cantidad_anterior, cantidad_nueva, motivo, id_usuario)
+                    VALUES (%s, 'Entrada', %s, %s, %s, %s, %s)
+                """, (
+                    inventario['id_inventario'],
+                    cantidad,
+                    cantidad_anterior,
+                    cantidad_nueva,
+                    f'Cancelación de venta #{sale_id}',
+                    id_usuario
+                ))
+        
+        cursor.execute("UPDATE ventas SET estado = 'Cancelada' WHERE id_venta = %s", (sale_id,))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Venta cancelada y productos devueltos al inventario'
+        })
+        
+    except Exception as e:
+        print(f"Error cancelando venta: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# ========== PEDIDOS CRUD ==========
+@app.route('/api/orders', methods=['GET'])
+def get_orders():
+    """Obtener todos los pedidos con información de sede"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+        SELECT 
+            p.*,
+            c.nombre_completo as cliente,
+            c.telefono as cliente_telefono,
+            u.nombre_completo as vendedor,
+            s.nombre_sede as sede,
+            (SELECT COUNT(*) FROM detalles_pedido WHERE id_pedido = p.id_pedido) as items_count,
+            DATEDIFF(p.fecha_entrega, CURDATE()) as dias_para_entrega
+        FROM pedidos p
+        LEFT JOIN clientes c ON p.id_cliente = c.id_cliente
+        JOIN usuarios u ON p.id_usuario = u.id_usuario
+        LEFT JOIN sedes s ON p.id_sede = s.id_sede
+        ORDER BY p.fecha_entrega ASC, p.fecha_creacion DESC
+        LIMIT 200
+        """
+        
+        cursor.execute(query)
+        orders = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return jsonify(orders)
+        
+    except Exception as e:
+        print(f"Error obteniendo pedidos: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# Actualizar get_order (detalles)
+@app.route('/api/orders/<int:order_id>', methods=['GET'])
+def get_order(order_id):
+    """Obtener detalles de un pedido específico"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("""
+            SELECT 
+                p.*,
+                c.nombre_completo as cliente,
+                c.telefono as cliente_telefono,
+                c.correo as cliente_correo,
+                c.direccion as cliente_direccion,
+                u.nombre_completo as vendedor,
+                s.nombre_sede as sede,
+                s.direccion as sede_direccion,
+                s.telefono as sede_telefono
+            FROM pedidos p
+            LEFT JOIN clientes c ON p.id_cliente = c.id_cliente
+            JOIN usuarios u ON p.id_usuario = u.id_usuario
+            LEFT JOIN sedes s ON p.id_sede = s.id_sede
+            WHERE p.id_pedido = %s
+        """, (order_id,))
+        order = cursor.fetchone()
+        
+        if not order:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Pedido no encontrado'}), 404
+        
+        cursor.execute("""
+            SELECT 
+                dp.*,
+                p.nombre_producto,
+                p.url_imagen
+            FROM detalles_pedido dp
+            JOIN productos p ON dp.id_producto = p.id_producto
+            WHERE dp.id_pedido = %s
+        """, (order_id,))
+        order['detalles'] = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        
+        return jsonify(order)
+        
+    except Exception as e:
+        print(f"Error obteniendo pedido: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# Actualizar create_order para guardar id_sede
+@app.route('/api/orders', methods=['POST'])
+def create_order():
+    """Crear nuevo pedido personalizado"""
+    try:
+        data = request.get_json()
+        
+        id_cliente = data.get('id_cliente')
+        id_usuario = data.get('id_usuario', 1)
+        id_sede = data.get('id_sede')
+        fecha_entrega = data.get('fecha_entrega')
+        productos = data.get('productos', [])
+        notas = data.get('notas', '')
+        
+        if not id_cliente:
+            return jsonify({'error': 'Debe seleccionar un cliente'}), 400
+        
+        if not id_sede:
+            return jsonify({'error': 'Debe seleccionar una sede'}), 400
+        
+        if not fecha_entrega:
+            return jsonify({'error': 'Debe especificar fecha de entrega'}), 400
+        
+        if not productos or len(productos) == 0:
+            return jsonify({'error': 'Debe agregar al menos un producto'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        total = sum(float(p['cantidad']) * float(p['precio_unitario']) for p in productos)
+        
+        # ⭐ ACTUALIZADO: Incluir id_sede en INSERT
+        cursor.execute("""
+            INSERT INTO pedidos (id_cliente, id_usuario, id_sede, fecha_entrega, total, estado, notas)
+            VALUES (%s, %s, %s, %s, %s, 'Pendiente', %s)
+        """, (id_cliente, id_usuario, id_sede, fecha_entrega, total, notas))
+        
+        id_pedido = cursor.lastrowid
+        
+        for producto in productos:
+            id_producto = int(producto['id_producto'])
+            cantidad = int(producto['cantidad'])
+            precio_unitario = float(producto['precio_unitario'])
+            subtotal = cantidad * precio_unitario
+            
+            cursor.execute("""
+                INSERT INTO detalles_pedido (id_pedido, id_producto, cantidad, precio_unitario, subtotal)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (id_pedido, id_producto, cantidad, precio_unitario, subtotal))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'id_pedido': id_pedido,
+            'total': total,
+            'message': 'Pedido registrado exitosamente'
+        }), 201
+        
+    except Exception as e:
+        print(f"Error creando pedido: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# Actualizar complete_order para usar id_sede del pedido
+@app.route('/api/orders/<int:order_id>/complete', methods=['POST'])
+def complete_order(order_id):
+    """Completar pedido y descontar inventario de la sede registrada"""
+    try:
+        data = request.get_json()
+        id_usuario = data.get('id_usuario', 1)
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("SELECT * FROM pedidos WHERE id_pedido = %s", (order_id,))
+        pedido = cursor.fetchone()
+        
+        if not pedido:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Pedido no encontrado'}), 404
+        
+        if pedido['estado'] == 'Completado':
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Este pedido ya está completado'}), 400
+        
+        if pedido['estado'] == 'Cancelado':
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'No se puede completar un pedido cancelado'}), 400
+        
+        # ⭐ Usar id_sede del pedido
+        id_sede = pedido['id_sede']
+        
+        if not id_sede:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Este pedido no tiene sede asignada'}), 400
+        
+        cursor.execute("SELECT * FROM detalles_pedido WHERE id_pedido = %s", (order_id,))
+        detalles = cursor.fetchall()
+        
+        for detalle in detalles:
+            id_producto = detalle['id_producto']
+            cantidad = detalle['cantidad']
+            
+            cursor.execute("""
+                SELECT * FROM inventario 
+                WHERE id_producto = %s AND id_sede = %s
+            """, (id_producto, id_sede))
+            
+            inventario = cursor.fetchone()
+            
+            if not inventario:
+                conn.rollback()
+                cursor.close()
+                conn.close()
+                return jsonify({'error': f'Producto {id_producto} no disponible en esta sede'}), 400
+            
+            if inventario['cantidad'] < cantidad:
+                conn.rollback()
+                cursor.close()
+                conn.close()
+                return jsonify({
+                    'error': f'Stock insuficiente para producto {id_producto}. Disponible: {inventario["cantidad"]}, Solicitado: {cantidad}'
+                }), 400
+            
+            cantidad_anterior = inventario['cantidad']
+            cantidad_nueva = cantidad_anterior - cantidad
+            
+            cursor.execute("""
+                UPDATE inventario 
+                SET cantidad = %s 
+                WHERE id_inventario = %s
+            """, (cantidad_nueva, inventario['id_inventario']))
+            
+            cursor.execute("""
+                INSERT INTO movimientos_inventario 
+                (id_inventario, tipo_movimiento, cantidad, cantidad_anterior, cantidad_nueva, motivo, id_usuario)
+                VALUES (%s, 'Salida', %s, %s, %s, %s, %s)
+            """, (
+                inventario['id_inventario'],
+                cantidad,
+                cantidad_anterior,
+                cantidad_nueva,
+                f'Pedido #{order_id} completado',
+                id_usuario
+            ))
+        
+        cursor.execute("""
+            UPDATE pedidos 
+            SET estado = 'Completado' 
+            WHERE id_pedido = %s
+        """, (order_id,))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Pedido completado y productos descontados del inventario'
+        })
+        
+    except Exception as e:
+        print(f"Error completando pedido: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 
 

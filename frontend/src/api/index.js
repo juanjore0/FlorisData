@@ -250,3 +250,126 @@ export const updateCustomer = async (customerId, customerData) => {
     throw error;
   }
 };
+
+// ========== VENTAS/SALES CRUD ==========
+export const getSales = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/sales`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo ventas:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getSale = async (saleId) => {
+  try {
+    const response = await axios.get(`${API_URL}/sales/${saleId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error obteniendo venta:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const createSale = async (saleData) => {
+  try {
+    const response = await axios.post(`${API_URL}/sales`, saleData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando venta:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateSale = async (saleId, saleData) => {
+  try {
+    const response = await axios.put(`${API_URL}/sales/${saleId}`, saleData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando venta:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const cancelSale = async (saleId, data) => {
+  try {
+    const response = await axios.post(`${API_URL}/sales/${saleId}/cancel`, data);
+    return response.data;
+  } catch (error) {
+    console.error('Error cancelando venta:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+
+// ========== PEDIDOS CRUD ==========
+export const getOrders = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/orders`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo pedidos:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getOrder = async (orderId) => {
+  try {
+    const response = await axios.get(`${API_URL}/orders/${orderId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error obteniendo pedido:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const createOrder = async (orderData) => {
+  try {
+    const response = await axios.post(`${API_URL}/orders`, orderData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando pedido:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateOrder = async (orderId, orderData) => {
+  try {
+    const response = await axios.put(`${API_URL}/orders/${orderId}`, orderData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando pedido:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const completeOrder = async (orderId, data) => {
+  try {
+    const response = await axios.post(`${API_URL}/orders/${orderId}/complete`, data);
+    return response.data;
+  } catch (error) {
+    console.error('Error completando pedido:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const cancelOrder = async (orderId) => {
+  try {
+    const response = await axios.post(`${API_URL}/orders/${orderId}/cancel`);
+    return response.data;
+  } catch (error) {
+    console.error('Error cancelando pedido:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getOrderReminders = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/orders/reminders`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo recordatorios:', error.response?.data || error.message);
+    throw error;
+  }
+};

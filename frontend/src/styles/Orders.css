@@ -1,0 +1,120 @@
+/* ========== ORDERS PAGE ========== */
+.orders-page {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background-color: #f9fafb;
+}
+
+/* ========== HEADER ========== */
+.orders-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.orders-header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.orders-header h1::before {
+  content: '📦';
+  font-size: 2.5rem;
+}
+
+/* ========== CONTROLS ========== */
+.orders-controls {
+  margin-bottom: 1.5rem;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+  align-items: end;
+}
+
+/* ========== STATUS BADGES ========== */
+.orders-page .status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  display: inline-block;
+  text-align: center;
+}
+
+.orders-page .status-badge--warning {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.orders-page .status-badge--info {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.orders-page .status-badge--success {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.orders-page .status-badge--danger {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 1024px) {
+  .orders-page {
+    padding: 1.5rem;
+  }
+
+  .orders-header h1 {
+    font-size: 1.75rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .orders-page {
+    padding: 1rem;
+  }
+
+  .orders-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .orders-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .orders-page {
+    padding: 0.75rem;
+  }
+
+  .orders-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .orders-header h1::before {
+    font-size: 1.75rem;
+  }
+}

@@ -4,6 +4,8 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Products from './pages/Products';
 import Inventory from './pages/Inventory';
+import Sales from './pages/Sales';
+import Orders from './pages/Orders';
 import Suppliers from './pages/Providers';
 import Customers from './pages/Customers';
 import Navbar from './components/layout/Navbar';
@@ -49,8 +51,6 @@ const RootRedirect = () => {
 };
 
 // Componentes placeholder para las demás rutas
-const Sales = () => <div className="page-placeholder"><h1>💰 Ventas</h1><p>Página en desarrollo</p></div>;
-const Orders = () => <div className="page-placeholder"><h1>📝 Pedidos</h1><p>Página en desarrollo</p></div>;
 const Alerts = () => <div className="page-placeholder"><h1>🔔 Alertas</h1><p>Página en desarrollo</p></div>;
 const Employee = () => <div className="page-placeholder"><h1>👨‍💼 Panel de Empleado</h1><p>Bienvenido al panel de empleados</p></div>;
 
