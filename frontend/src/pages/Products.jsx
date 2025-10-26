@@ -209,7 +209,7 @@ const Products = () => {
           onSubmit={editing ? onSaveEdit : onCreate}
           onCancel={() => { setShowModal(false); setEditing(null); }}
           mode={editing ? 'edit' : 'create'}
-          categories={categories.filter((c) => c !== 'Todas')} // ✅ dinámicas
+          categories={categories.filter((c) => c !== 'Todas')}
           states={['Disponible', 'No_Disponible']}
         />
       </Modal>

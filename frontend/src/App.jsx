@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import Users from './pages/Users';
 import Products from './pages/Products';
 import Inventory from './pages/Inventory';
 import Sales from './pages/Sales';
@@ -14,26 +15,36 @@ import Navbar from './components/layout/Navbar';
 import './App.css';
 
 // Componente para rutas protegidas con roles permitidos
-const ProtectedRoute = ({ children, allowedRoles = [1, 2, 3] }) => {
+const ProtectedRoute = ({ children, allowedRoles }) => {
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
   const userRole = Number(localStorage.getItem('roleid'));
+
+  console.log('🔒 ProtectedRoute Check:', {
+    isAuthenticated,
+    userRole,
+    allowedRoles,
+    isAllowed: allowedRoles ? allowedRoles.includes(userRole) : 'No restriction'
+  });
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  if (!allowedRoles.includes(userRole)) {
-    // Si es empleado (3) sin permiso para la ruta
+  if (allowedRoles && !allowedRoles.includes(userRole)) {
+    console.log('❌ Acceso DENEGADO - Redirigiendo...');
     if (userRole === 3) {
-      // Ahora empleado puede ver Ventas y Pedidos
-      return <Navigate to="/sales" replace />;
+      return <Navigate to="/ventas" replace />;
+    } else if (userRole === 2) {
+      return <Navigate to="/dashboard" replace />;
+    } else {
+      return <Navigate to="/dashboard" replace />;
     }
-    // Para otros roles restringidos
-    return <Navigate to="/dashboard" replace />;
   }
 
+  console.log('✅ Acceso PERMITIDO');
   return children;
 };
+
 
 // Componente para ruta raíz con verificación de autenticación y redirección por rol
 const RootRedirect = () => {
@@ -46,14 +57,11 @@ const RootRedirect = () => {
   
   // Redirigir según rol
   if (userRole === 3) {
-    return <Navigate to="/sales" replace />; // Empleado a Ventas
+    return <Navigate to="/ventas" replace />; // Empleado → Ventas
   } else {
-    return <Navigate to="/dashboard" replace />; // Admin/Owner a Dashboard
+    return <Navigate to="/dashboard" replace />; // Admin/Propietario → Dashboard
   }
 };
-
-// Componentes placeholder para las demás rutas
-const Employee = () => <div className="page-placeholder"><h1>👨‍💼 Panel de Empleado</h1><p>Bienvenido al panel de empleados</p></div>;
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -79,6 +87,7 @@ function App() {
                   <Navbar />
                   <main className="main-content">
                     <Routes>
+                      {/* Dashboard - Solo Admin (1) y Propietario (2) */}
                       <Route 
                         path="dashboard" 
                         element={
@@ -87,7 +96,18 @@ function App() {
                           </ProtectedRoute>
                         } 
                       />
-                      
+
+                      {/* Usuarios - Solo Admin (1) */}
+                      <Route
+                        path="usuarios" 
+                        element={
+                          <ProtectedRoute allowedRoles={[1]}> 
+                            <Users />
+                          </ProtectedRoute>
+                        }
+                      />
+
+                      {/* Ventas - Todos los roles */}
                       <Route 
                         path="ventas" 
                         element={
@@ -97,6 +117,7 @@ function App() {
                         } 
                       />
                       
+                      {/* Pedidos - Todos los roles */}
                       <Route 
                         path="pedidos" 
                         element={
@@ -106,6 +127,7 @@ function App() {
                         } 
                       />
 
+                      {/* Citas - Admin y Propietario */}
                       <Route
                         path="citas"
                         element={
@@ -115,6 +137,7 @@ function App() {
                         }
                       />  
                       
+                      {/* Productos - Admin y Propietario */}
                       <Route 
                         path="productos" 
                         element={
@@ -124,6 +147,7 @@ function App() {
                         } 
                       />
                       
+                      {/* Inventario - Admin y Propietario */}
                       <Route 
                         path="inventario" 
                         element={
@@ -133,6 +157,7 @@ function App() {
                         } 
                       />
                       
+                      {/* Clientes - Admin y Propietario */}
                       <Route 
                         path="clientes" 
                         element={
@@ -142,6 +167,7 @@ function App() {
                         } 
                       />
                       
+                      {/* Proveedores - Admin y Propietario */}
                       <Route 
                         path="proveedores" 
                         element={
@@ -151,6 +177,7 @@ function App() {
                         } 
                       />
                       
+                      {/* Alertas - Admin y Propietario */}
                       <Route 
                         path="alertas" 
                         element={

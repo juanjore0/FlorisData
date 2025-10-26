@@ -58,6 +58,59 @@ export const uploadImage = async (imageFile) => {
   }
 };
 
+
+// ========== USUARIOS CRUD ==========
+export const getUsers = async () => {
+  try {
+    const response = await api.get('/users');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo usuarios:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const createUser = async (userData) => {
+  try {
+    const response = await api.post('/users', userData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando usuario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateUser = async (userId, userData) => {
+  try {
+    const response = await api.put(`/users/${userId}`, userData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando usuario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const deleteUser = async (userId) => {
+  try {
+    const response = await api.delete(`/users/${userId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error eliminando usuario:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getRoles = async () => {
+  try {
+    const response = await api.get('/roles');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo roles:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+
 // ========== PRODUCTS CRUD ==========
 export const getProducts = async () => {
   try {

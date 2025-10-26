@@ -3,7 +3,6 @@ from flask_cors import CORS
 import mysql.connector
 import os
 import uuid
-from werkzeug.utils import secure_filename
 from datetime import datetime, date, timezone, timedelta
 
 app = Flask(__name__)
@@ -13,7 +12,7 @@ CORS(app, origins=["http://localhost:5173"])  # Permitir frontend Vite
 UPLOAD_FOLDER = r'C:\Users\risin\Desktop\Sexto Semestre\Bases de datos\FlorisData\upload'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
     
-# Configuración de BD - NOMBRES EN ESPAÑOL
+# Configuración de BD
 DB_CONFIG = {
     'host': 'localhost',
     'port': 3307,
@@ -146,6 +145,212 @@ def get_user(user_id):
 
     except Exception as e:
         print(f"Error obteniendo datos de usuario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+# ========== USUARIOS CRUD ==========
+@app.route('/api/users', methods=['GET'])
+def get_users():
+    """Obtener todos los usuarios"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        query = """
+        SELECT 
+            u.id_usuario,
+            u.nombre_usuario,
+            u.nombre_completo,
+            u.correo,
+            u.id_rol,
+            u.id_sede,
+            u.estado,
+            u.fecha_creacion,
+            u.fecha_actualizacion,
+            r.nombre_rol,
+            s.nombre_sede
+        FROM usuarios u
+        LEFT JOIN roles r ON u.id_rol = r.id_rol
+        LEFT JOIN sedes s ON u.id_sede = s.id_sede
+        ORDER BY u.id_usuario ASC
+        """
+        
+        cursor.execute(query)
+        users = cursor.fetchall()
+        
+        for user in users:
+            if 'fecha_creacion' in user and user['fecha_creacion']:
+                user['fecha_creacion'] = format_datetime(user['fecha_creacion'])
+            if 'fecha_actualizacion' in user and user['fecha_actualizacion']:
+                user['fecha_actualizacion'] = format_datetime(user['fecha_actualizacion'])
+        
+        cursor.close()
+        conn.close()
+        return jsonify(users)
+        
+    except Exception as e:
+        print(f"Error obteniendo usuarios: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/users', methods=['POST'])
+def create_user():
+    """Crear nuevo usuario"""
+    try:
+        data = request.get_json()
+        
+        nombre_usuario = data.get('nombre_usuario')
+        contrasena = data.get('contrasena')
+        nombre_completo = data.get('nombre_completo')
+        correo = data.get('correo')
+        id_rol = data.get('id_rol')
+        id_sede = data.get('id_sede')
+        estado = data.get('estado', 'Activo')
+        
+        if not nombre_usuario or not contrasena or not nombre_completo or not correo or not id_rol:
+            return jsonify({'error': 'Faltan campos obligatorios'}), 400
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        # Verificar si el nombre de usuario ya existe
+        cursor.execute("SELECT id_usuario FROM usuarios WHERE nombre_usuario = %s", (nombre_usuario,))
+        if cursor.fetchone():
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'El nombre de usuario ya existe'}), 400
+        
+        # Verificar si el correo ya existe
+        cursor.execute("SELECT id_usuario FROM usuarios WHERE correo = %s", (correo,))
+        if cursor.fetchone():
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'El correo ya está registrado'}), 400
+        
+        cursor.execute("""
+            INSERT INTO usuarios (nombre_usuario, contrasena, nombre_completo, correo, id_rol, id_sede, estado)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """, (nombre_usuario, contrasena, nombre_completo, correo, id_rol, id_sede, estado))
+        
+        id_usuario = cursor.lastrowid
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'id_usuario': id_usuario,
+            'message': 'Usuario creado exitosamente'
+        }), 201
+        
+    except Exception as e:
+        print(f"Error creando usuario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/users/<int:user_id>', methods=['PUT'])
+def update_user(user_id):
+    """Actualizar usuario"""
+    try:
+        data = request.get_json()
+        
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("SELECT * FROM usuarios WHERE id_usuario = %s", (user_id,))
+        user = cursor.fetchone()
+        
+        if not user:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Usuario no encontrado'}), 404
+        
+        nombre_usuario = data.get('nombre_usuario', user['nombre_usuario'])
+        nombre_completo = data.get('nombre_completo', user['nombre_completo'])
+        correo = data.get('correo', user['correo'])
+        id_rol = data.get('id_rol', user['id_rol'])
+        id_sede = data.get('id_sede', user['id_sede'])
+        estado = data.get('estado', user['estado'])
+        
+        # Si se proporciona una nueva contraseña, actualizarla
+        if 'contrasena' in data and data['contrasena']:
+            contrasena = data['contrasena']
+            cursor.execute("""
+                UPDATE usuarios 
+                SET nombre_usuario = %s, contrasena = %s, nombre_completo = %s, correo = %s, 
+                    id_rol = %s, id_sede = %s, estado = %s
+                WHERE id_usuario = %s
+            """, (nombre_usuario, contrasena, nombre_completo, correo, id_rol, id_sede, estado, user_id))
+        else:
+            cursor.execute("""
+                UPDATE usuarios 
+                SET nombre_usuario = %s, nombre_completo = %s, correo = %s, 
+                    id_rol = %s, id_sede = %s, estado = %s
+                WHERE id_usuario = %s
+            """, (nombre_usuario, nombre_completo, correo, id_rol, id_sede, estado, user_id))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Usuario actualizado exitosamente'
+        })
+        
+    except Exception as e:
+        print(f"Error actualizando usuario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/users/<int:user_id>', methods=['DELETE'])
+def delete_user(user_id):
+    """Eliminar usuario (soft delete: marca como Inactivo)"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("SELECT * FROM usuarios WHERE id_usuario = %s", (user_id,))
+        user = cursor.fetchone()
+        
+        if not user:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'Usuario no encontrado'}), 404
+        
+        # Soft delete
+        cursor.execute("UPDATE usuarios SET estado = 'Inactivo' WHERE id_usuario = %s", (user_id,))
+        
+        conn.commit()
+        cursor.close()
+        conn.close()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Usuario desactivado exitosamente'
+        })
+        
+    except Exception as e:
+        print(f"Error eliminando usuario: {e}")
+        return jsonify({'error': 'Error interno del servidor'}), 500
+
+
+@app.route('/api/roles', methods=['GET'])
+def get_roles():
+    """Obtener todos los roles"""
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        cursor.execute("SELECT * FROM roles WHERE estado = 'Activo' ORDER BY id_rol ASC")
+        roles = cursor.fetchall()
+        
+        cursor.close()
+        conn.close()
+        return jsonify(roles)
+        
+    except Exception as e:
+        print(f"Error obteniendo roles: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
 
@@ -2328,10 +2533,10 @@ def get_low_stock():
         return jsonify({'error': 'Error interno del servidor'}), 500
 
 
+#
 
 
-
-
+# Helper functions para UTC y cálculo de días restantes
 def get_utc_now():
     """Retorna datetime actual en UTC"""
     return datetime.now(timezone.utc)

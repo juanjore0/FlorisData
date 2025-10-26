@@ -5,15 +5,14 @@ import '../../styles/Navbar.css';
 
 const Navbar = () => {
   const navigate = useNavigate();
-  const userRole = Number(localStorage.getItem('id_rol')); // ← Cambiado
+  const userRole = Number(localStorage.getItem('id_rol'));
   const [userData, setUserData] = useState({});
 
-  // Cargar datos del usuario al montar el componente
   useEffect(() => {
     const loadUserData = async () => {
       try {
-        const storedUser = JSON.parse(localStorage.getItem('usuario') || '{}'); // ← Cambiado
-        const userId = storedUser.id_usuario; // ← Coincide con la BD
+        const storedUser = JSON.parse(localStorage.getItem('usuario') || '{}');
+        const userId = storedUser.id_usuario;
 
         if (userId) {
           const user = await fetchUserData(userId);
@@ -33,24 +32,43 @@ const Navbar = () => {
   const handleLogout = () => {
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('token');
-    localStorage.removeItem('id_rol'); // ← Cambiado
-    localStorage.removeItem('usuario'); // ← Cambiado
+    localStorage.removeItem('id_rol');
+    localStorage.removeItem('usuario');
     navigate('/login');
   };
 
   // Definir elementos del menú según rol
   const getNavItems = () => {
-    // Empleado (3): Ventas y Pedidos
+    // Empleado (3)
     if (userRole === 3) {
       return [
         { path: '/ventas', icon: '💰', label: 'Ventas' },
-        { path: '/pedidos', icon: '📝', label: 'Pedidos' }
+        { path: '/pedidos', icon: '📝', label: 'Pedidos' },
+        { path: '/citas', icon: '📅', label: 'Citas' },
+        { path: '/alertas', icon: '🔔', label: 'Alertas' },
+        { path: '/clientes', icon: '👥', label: 'Clientes' }
       ];
     }
 
-    // Admin (1) y Owner (2): todos, incluyendo Ventas
+    // Propietario (2)
+    if (userRole === 2) {
+      return [
+        { path: '/dashboard', icon: '📊', label: 'Dashboard' },
+        { path: '/productos', icon: '📦', label: 'Productos' },
+        { path: '/inventario', icon: '📋', label: 'Inventario' },
+        { path: '/ventas', icon: '💰', label: 'Ventas' },
+        { path: '/clientes', icon: '👥', label: 'Clientes' },
+        { path: '/proveedores', icon: '🚚', label: 'Proveedores' },
+        { path: '/pedidos', icon: '📝', label: 'Pedidos' },
+        { path: '/citas', icon: '📅', label: 'Citas' },
+        { path: '/alertas', icon: '🔔', label: 'Alertas' }
+      ];
+    }
+
+    // Admin (1)
     return [
       { path: '/dashboard', icon: '📊', label: 'Dashboard' },
+      { path: '/usuarios', icon: '👤', label: 'Usuarios' },
       { path: '/productos', icon: '📦', label: 'Productos' },
       { path: '/inventario', icon: '📋', label: 'Inventario' },
       { path: '/ventas', icon: '💰', label: 'Ventas' },
