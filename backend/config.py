@@ -7,6 +7,7 @@ def get_db_connection():
         connection = mysql.connector.connect(
             host='localhost',
             database='florisdata',
+            port=3307,
             user='root',
             password=''  # no hay clave hasta el momento
         )

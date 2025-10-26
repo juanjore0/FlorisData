@@ -94,11 +94,14 @@ const SaleForm = ({ onSubmit, onCancel, customers, products, locations }) => {
       return;
     }
 
+    // ✅ PAYLOAD ACTUALIZADO
     const payload = {
-      ...formData,
       id_cliente: formData.id_cliente || null,
-      id_sede: parseInt(formData.id_sede),
-      productos: items.map(item => ({
+      id_sede: parseInt(formData.id_sede),  // ✅ id_sede incluido
+      id_usuario: 1,  // ✅ TODO: Obtener del contexto de autenticación
+      metodo_pago: formData.metodo_pago,
+      notas: formData.notas || '',
+      items: items.map(item => ({  // ✅ Cambió de 'productos' a 'items'
         id_producto: parseInt(item.id_producto),
         cantidad: item.cantidad,
         precio_unitario: item.precio_unitario,

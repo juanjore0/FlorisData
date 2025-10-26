@@ -15,8 +15,31 @@ const Input = forwardRef(({
   rightIcon,
   onLeftIconClick,
   onRightIconClick,
+  multiline, // Extraído para evitar que se pase al DOM
+  rows, // Extraído para evitar que se pase al input
+  resize, // Extraído para evitar que se pase al input
+  value,
   ...props
 }, ref) => {
+  // Si multiline es true, renderiza el componente Textarea
+  if (multiline) {
+    return (
+      <Textarea
+        label={label}
+        error={error}
+        helperText={helperText}
+        required={required}
+        disabled={disabled}
+        className={className}
+        rows={rows}
+        resize={resize}
+        ref={ref}
+        {...props}
+      />
+    );
+  }
+
+  // Renderiza el input normal
   const baseClass = 'input-group';
   const inputClasses = [
     'input',
@@ -62,6 +85,7 @@ const Input = forwardRef(({
           disabled={disabled}
           aria-invalid={!!error}
           aria-describedby={error ? `${props.id}-error` : helperText ? `${props.id}-helper` : undefined}
+          value={value ?? ''}
           {...props}
         />
         

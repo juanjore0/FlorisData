@@ -28,6 +28,10 @@ const SaleDetails = ({ sale }) => {
             <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
               <strong>Vendedor:</strong> {sale.vendedor}
             </p>
+            {/* ✅ SEDE AGREGADA */}
+            <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
+              <strong>Sede:</strong> {sale.nombre_sede || 'No especificada'}
+            </p>
           </div>
           <div>
             <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>

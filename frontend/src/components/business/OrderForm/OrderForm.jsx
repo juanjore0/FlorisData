@@ -7,10 +7,9 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
     id_cliente: '',
     id_sede: '',
     fecha_entrega: '',
-    direccion_entrega: '',  // ⭐ AGREGADO
+    direccion_entrega: '',
     estado: 'Pendiente',
     notas: '',
-    ...(initialValues || {})
   });
   
   const [items, setItems] = useState([]);
@@ -20,6 +19,28 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
     precio_unitario: '',
   });
 
+  // ⭐ NUEVO: useEffect para formatear fecha y cargar datos al editar
+  useEffect(() => {
+    if (initialValues) {
+      // Formatear fecha a YYYY-MM-DD
+      let formattedDate = '';
+      if (initialValues.fecha_entrega) {
+        const date = new Date(initialValues.fecha_entrega);
+        formattedDate = date.toISOString().split('T')[0];
+      }
+
+      setFormData({
+        id_cliente: initialValues.id_cliente || '',
+        id_sede: initialValues.id_sede || '',
+        fecha_entrega: formattedDate,
+        direccion_entrega: initialValues.direccion_entrega || '',
+        estado: initialValues.estado || 'Pendiente',
+        notas: initialValues.notas || '',
+      });
+    }
+  }, [initialValues]);
+
+  // Cargar detalles de productos al editar
   useEffect(() => {
     if (mode === 'edit' && initialValues?.detalles) {
       setItems(initialValues.detalles.map(d => ({
@@ -114,7 +135,7 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
       return;
     }
 
-    if (!formData.direccion_entrega) {
+    if (!formData.direccion_entrega || formData.direccion_entrega.trim() === '') {
       alert('Debe especificar la dirección de entrega');
       return;
     }
@@ -202,13 +223,14 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
             options={[
               { label: 'Pendiente', value: 'Pendiente' },
               { label: 'En Proceso', value: 'En_Proceso' },
+              { label: 'Completado', value: 'Completado' }
             ]}
             required
           />
         </FormGroup>
       </FormRow>
 
-      {/* ⭐ Segunda fila: Dirección de Entrega */}
+      {/* Segunda fila: Dirección de Entrega */}
       <FormRow columns={1}>
         <FormGroup>
           <Input

@@ -23,11 +23,13 @@ const Orders = () => {
   
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEstado, setSelectedEstado] = useState('Todos');
+  const [selectedSede, setSelectedSede] = useState('Todas'); // ✅ AGREGADO
   const [showModal, setShowModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [cancelLoading, setCancelLoading] = useState(false);
 
   useEffect(() => {
     loadData();
@@ -37,19 +39,12 @@ const Orders = () => {
     try {
       setLoading(true);
       
-      console.log('🔄 Cargando datos...'); // ⭐ DEBUG
-      
       const [ordersData, customersData, productsData, locationsData] = await Promise.all([
         getOrders(),
         getCustomers(),
         getProducts(),
         getLocations()
       ]);
-      
-      console.log('📦 Orders:', ordersData); // ⭐ DEBUG
-      console.log('👥 Customers:', customersData); // ⭐ DEBUG
-      console.log('🛍️ Products:', productsData); // ⭐ DEBUG
-      console.log('🏢 Locations:', locationsData); // ⭐ DEBUG
       
       setOrders(ordersData);
       setCustomers(customersData);
@@ -63,7 +58,7 @@ const Orders = () => {
     }
   };
 
-
+  // ✅ ACTUALIZADO: Agregar filtro de sede
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
       const bySearch = (
@@ -71,21 +66,26 @@ const Orders = () => {
         o.cliente?.toLowerCase().includes(searchTerm.toLowerCase())
       );
       const byEstado = selectedEstado === 'Todos' || o.estado === selectedEstado;
-      return bySearch && byEstado;
+      const bySede = selectedSede === 'Todas' || o.sede === selectedSede;
+      
+      return bySearch && byEstado && bySede;
     });
-  }, [orders, searchTerm, selectedEstado]);
+  }, [orders, searchTerm, selectedEstado, selectedSede]);
 
   const columns = [
     { key: 'id_pedido', title: 'ID Pedido' },
     { key: 'cliente', title: 'Cliente' },
+    { key: 'sede', title: 'Sede' }, // ✅ AGREGADO: Columna de sede
     { 
       key: 'fecha_entrega', 
       title: 'Fecha Entrega', 
-      render: (v) => new Date(v).toLocaleDateString('es-MX', { 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric'
-      })
+      render: (v) => {
+        if (!v) return '-';
+        
+        // ✅ Formato sin conversión de timezone
+        const [year, month, day] = v.split('-');
+        return `${day}/${month}/${year}`;
+      }
     },
     { 
       key: 'dias_para_entrega', 
@@ -166,24 +166,26 @@ const Orders = () => {
 
   const handleCompleteOrder = async (orderId) => {
     if (!window.confirm('¿Marcar pedido como completado? Esto descontará los productos del inventario de la sede registrada.')) {
-        return;
+      return;
     }
 
     try {
-        await completeOrder(orderId, { id_usuario: 1 }); 
-        await loadData();
-        setShowDetailsModal(false);
-        alert('Pedido completado exitosamente');
+      await completeOrder(orderId, { id_usuario: 1 }); 
+      await loadData();
+      setShowDetailsModal(false);
+      alert('Pedido completado exitosamente');
     } catch (error) {
-        console.error('Error completando pedido:', error);
-        alert('Error al completar pedido: ' + (error.response?.data?.error || error.message));
+      console.error('Error completando pedido:', error);
+      alert('Error al completar pedido: ' + (error.response?.data?.error || error.message));
     }
-    };
+  };
 
   const handleCancelOrder = async (orderId) => {
     if (!window.confirm('¿Está seguro de cancelar este pedido?')) {
       return;
     }
+
+    setCancelLoading(true);
 
     try {
       await cancelOrder(orderId);
@@ -193,6 +195,8 @@ const Orders = () => {
     } catch (error) {
       console.error('Error cancelando pedido:', error);
       alert('Error al cancelar pedido: ' + (error.response?.data?.error || error.message));
+    } finally {
+      setCancelLoading(false);
     }
   };
 
@@ -216,7 +220,8 @@ const Orders = () => {
       </div>
 
       <Card padding="medium" shadow="small" className="orders-controls">
-        <div className="controls-grid">
+        {/* ✅ ACTUALIZADO: Grid con 3 columnas */}
+        <div className="controls-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
           <Input 
             id="search" 
             label="Buscar" 
@@ -224,6 +229,21 @@ const Orders = () => {
             value={searchTerm} 
             onChange={(e) => setSearchTerm(e.target.value)} 
             leftIcon={<span>🔍</span>} 
+          />
+          
+          {/* ✅ AGREGADO: Filtro de Sede */}
+          <Select 
+            id="sede" 
+            label="Sede" 
+            value={selectedSede} 
+            onChange={(e) => setSelectedSede(e.target.value)} 
+            options={[
+              { label: 'Todas las sedes', value: 'Todas' },
+              ...locations.map(l => ({
+                label: l.nombre_sede,
+                value: l.nombre_sede
+              }))
+            ]} 
           />
           
           <Select 

@@ -17,6 +17,25 @@ const OrderDetails = ({ order }) => {
     'Cancelado': 'Cancelado'
   };
 
+  // Función para formatear fechas sin conversión de timezone
+  const formatDateTime = (dateString) => {
+    if (!dateString) return '-';
+    
+    const [fecha, hora] = String(dateString).split(' ');
+    if (!fecha) return dateString;
+    
+    const [year, month, day] = fecha.split('-');
+    
+    if (!hora) {
+      // Solo fecha
+      return `${day}/${month}/${year}`;
+    }
+    
+    // Fecha y hora
+    const [hour, minute] = hora.split(':');
+    return `${day}/${month}/${year} ${hour}:${minute}`;
+  };
+
   return (
     <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
       <Card padding="medium" style={{ marginBottom: '1rem' }}>
@@ -43,16 +62,20 @@ const OrderDetails = ({ order }) => {
                 <strong>Dirección Cliente:</strong> {order.cliente_direccion}
               </p>
             )}
+            <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
+              <strong>Vendedor:</strong> {order.vendedor}
+            </p>
+            {/* ✅ SEDE AGREGADA */}
+            <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
+              <strong>Sede:</strong> {order.sede || 'No especificada'}
+            </p>
           </div>
           <div>
             <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
-              <strong>Fecha Pedido:</strong> {new Date(order.fecha_creacion).toLocaleString('es-MX')}
+              <strong>Fecha Pedido:</strong> {formatDateTime(order.fecha_creacion)}
             </p>
             <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
-              <strong>Fecha Entrega:</strong> {new Date(order.fecha_entrega).toLocaleDateString('es-MX')}
-            </p>
-            <p style={{ margin: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>
-              <strong>Vendedor:</strong> {order.vendedor}
+              <strong>Fecha Entrega:</strong> {formatDateTime(order.fecha_entrega)}
             </p>
             <p style={{ margin: '0.5rem 0', fontSize: '0.875rem' }}>
               <strong>Estado:</strong>{' '}
@@ -69,7 +92,7 @@ const OrderDetails = ({ order }) => {
           </div>
         </div>
         
-        {/* ⭐ NUEVA: Dirección de Entrega Destacada */}
+        {/* Dirección de Entrega Destacada */}
         {order.direccion_entrega && (
           <div style={{ 
             marginTop: '1rem', 

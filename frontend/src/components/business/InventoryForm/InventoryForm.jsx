@@ -1,67 +1,90 @@
 import { useState } from 'react';
 import { Form, FormGroup, FormRow, Input, Select, Button } from '@/components/common';
 
-
 const DEFAULT_VALUES = {
   id_producto: '',
   id_sede: '',
   id_proveedor: '',
   tipo_movimiento: 'Entrada',
   cantidad: '',
-  stock_minimo: 10,
+  stock_minimo: '10',
   estado: 'Activo',
   motivo: '',
 };
-
 
 const InventoryForm = ({
   initialValues = DEFAULT_VALUES,
   onSubmit,
   onCancel,
   mode = 'create',
-  products = [], // [{id_producto, nombre_producto}]
-  locations = [], // [{id_sede, nombre_sede}]
-  providers = [], // [{id_proveedor, nombre_completo}]
+  products = [],
+  locations = [],
+  providers = [],
 }) => {
-  const [values, setValues] = useState({ ...DEFAULT_VALUES, ...initialValues });
+  const [values, setValues] = useState({
+    id_producto: initialValues.id_producto ?? '',
+    id_sede: initialValues.id_sede ?? '',
+    id_proveedor: initialValues.id_proveedor ?? '',
+    tipo_movimiento: initialValues.tipo_movimiento ?? 'Entrada',
+    cantidad: initialValues.cantidad ?? '',
+    stock_minimo: initialValues.stock_minimo ?? '10',
+    estado: initialValues.estado ?? 'Activo',
+    motivo: initialValues.motivo ?? '',
+  });
+  
   const [errors, setErrors] = useState({});
-
 
   const validate = () => {
     const e = {};
+    
     if (!values.id_producto) e.id_producto = 'Selecciona un producto';
     if (!values.id_sede) e.id_sede = 'Selecciona una sede';
-    if (!values.tipo_movimiento) e.tipo_movimiento = 'Selecciona un tipo de movimiento';
+    
+    if (mode === 'create' && !values.tipo_movimiento) {
+      e.tipo_movimiento = 'Selecciona un tipo de movimiento';
+    }
+    
     if (values.cantidad === '' || isNaN(Number(values.cantidad)) || Number(values.cantidad) <= 0) {
       e.cantidad = 'Cantidad debe ser mayor a 0';
     }
+    
     if (values.stock_minimo === '' || isNaN(Number(values.stock_minimo)) || Number(values.stock_minimo) < 0) {
       e.stock_minimo = 'Stock mínimo inválido';
     }
+    
+    if (mode === 'edit' && !values.motivo.trim()) {
+      e.motivo = 'El motivo es requerido para ediciones';
+    }
+    
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
-
-  const handleChange = (key) => (e) => setValues((prev) => ({ ...prev, [key]: e.target.value }));
-
+  const handleChange = (key) => (e) => {
+    setValues((prev) => ({ ...prev, [key]: e.target.value }));
+  };
 
   const handleSubmit = (e) => {
     e?.preventDefault?.();
     if (!validate()) return;
+    
     const payload = {
       id_producto: Number(values.id_producto),
       id_sede: Number(values.id_sede),
       id_proveedor: values.id_proveedor ? Number(values.id_proveedor) : null,
-      tipo_movimiento: values.tipo_movimiento,
       cantidad: Number(values.cantidad),
       stock_minimo: Number(values.stock_minimo),
       estado: values.estado,
-      motivo: values.motivo || '',
+      motivo: values.motivo || (mode === 'edit' ? 'Edición manual de inventario' : ''),
+      id_usuario: 1,
     };
+    
+    if (mode === 'create') {
+      payload.tipo_movimiento = values.tipo_movimiento;
+    }
+    
     onSubmit?.(payload);
   };
-
 
   return (
     <Form onSubmit={handleSubmit}>
@@ -78,6 +101,7 @@ const InventoryForm = ({
             ]}
             error={errors.id_producto}
             required
+            disabled={mode === 'edit'}
           />
         </FormGroup>
         <FormGroup>
@@ -92,29 +116,38 @@ const InventoryForm = ({
             ]}
             error={errors.id_sede}
             required
+            disabled={mode === 'edit'}
           />
         </FormGroup>
       </FormRow>
 
-      <FormRow columns={2}>
-        <FormGroup>
-          <Select
-            id="inv-movement-type"
-            label="Tipo de Movimiento"
-            value={values.tipo_movimiento}
-            onChange={handleChange('tipo_movimiento')}
-            options={[
-              { label: 'Entrada (Agregar stock)', value: 'Entrada' },
-              { label: 'Salida (Venta/Retiro)', value: 'Salida' }
-            ]}
-            error={errors.tipo_movimiento}
-            required
-          />
-        </FormGroup>
+      {/* ✅ Tipo de movimiento solo en modo create */}
+      {mode === 'create' && (
+        <FormRow columns={1}>
+          <FormGroup>
+            <Select
+              id="inv-movement-type"
+              label="Tipo de Movimiento"
+              value={values.tipo_movimiento}
+              onChange={handleChange('tipo_movimiento')}
+              options={[
+                { label: 'Entrada (Agregar stock)', value: 'Entrada' },
+                { label: 'Salida (Venta/Retiro)', value: 'Salida' },
+                { label: 'Ajuste (Modificar stock)', value: 'Ajuste' }
+              ]}
+              error={errors.tipo_movimiento}
+              required
+            />
+          </FormGroup>
+        </FormRow>
+      )}
+
+      {/* ✅ Proveedor editable en ambos modos */}
+      <FormRow columns={1}>
         <FormGroup>
           <Select
             id="inv-provider"
-            label="Proveedor (opcional)"
+            label={mode === 'edit' ? 'Proveedor' : 'Proveedor (opcional)'}
             value={values.id_proveedor || ''}
             onChange={handleChange('id_proveedor')}
             options={[
@@ -129,10 +162,18 @@ const InventoryForm = ({
         <FormGroup>
           <Input
             id="inv-quantity"
-            label={values.tipo_movimiento === 'Salida' ? 'Cantidad a retirar' : values.tipo_movimiento === 'Ajuste' ? 'Nueva cantidad total' : 'Cantidad a agregar'}
+            label={
+              mode === 'edit' 
+                ? 'Nueva cantidad en stock' 
+                : values.tipo_movimiento === 'Salida' 
+                  ? 'Cantidad a retirar' 
+                  : values.tipo_movimiento === 'Ajuste' 
+                    ? 'Nueva cantidad total' 
+                    : 'Cantidad a agregar'
+            }
             name="cantidad"
             type="number"
-            min="1"
+            min="0"
             step="1"
             value={values.cantidad}
             onChange={handleChange('cantidad')}
@@ -160,12 +201,18 @@ const InventoryForm = ({
         <FormGroup>
           <Input
             id="inv-motivo"
-            label="Motivo del movimiento"
+            label={mode === 'edit' ? 'Motivo del cambio' : 'Motivo del movimiento'}
             name="motivo"
             type="text"
-            placeholder="Ej: Compra a proveedor, Venta, Inventario físico, etc."
+            placeholder={
+              mode === 'edit'
+                ? 'Ej: Corrección de inventario físico, Cambio de proveedor, etc.'
+                : 'Ej: Compra a proveedor, Venta, Inventario físico, etc.'
+            }
             value={values.motivo}
             onChange={handleChange('motivo')}
+            error={errors.motivo}
+            required={mode === 'edit'}
           />
         </FormGroup>
       </FormRow>
@@ -197,6 +244,5 @@ const InventoryForm = ({
     </Form>
   );
 };
-
 
 export default InventoryForm;

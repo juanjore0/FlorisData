@@ -57,6 +57,7 @@ const Navbar = () => {
       { path: '/clientes', icon: '👥', label: 'Clientes' },
       { path: '/proveedores', icon: '🚚', label: 'Proveedores' },
       { path: '/pedidos', icon: '📝', label: 'Pedidos' },
+      { path: '/citas', icon: '📅', label: 'Citas' },
       { path: '/alertas', icon: '🔔', label: 'Alertas' }
     ];
   };

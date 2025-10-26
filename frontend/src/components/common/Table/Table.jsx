@@ -29,13 +29,30 @@ const Table = ({
     setSortConfig({ key, direction });
   };
 
+  // ⭐ ACTUALIZADO: Mejorar el ordenamiento con soporte para sortValue
   const sortedData = React.useMemo(() => {
     if (!sortConfig.key) return data;
     
     return [...data].sort((a, b) => {
-      const aValue = a[sortConfig.key];
-      const bValue = b[sortConfig.key];
+      // Buscar la configuración de la columna
+      const column = columns.find(col => col.key === sortConfig.key);
       
+      // Obtener valores
+      let aValue = a[sortConfig.key];
+      let bValue = b[sortConfig.key];
+      
+      // ⭐ Si la columna tiene sortValue, usarlo para obtener el valor de comparación
+      if (column?.sortValue) {
+        aValue = column.sortValue(aValue);
+        bValue = column.sortValue(bValue);
+      }
+      
+      // Manejar valores null/undefined
+      if (aValue == null && bValue == null) return 0;
+      if (aValue == null) return 1;
+      if (bValue == null) return -1;
+      
+      // Comparar valores
       if (aValue < bValue) {
         return sortConfig.direction === 'asc' ? -1 : 1;
       }
@@ -44,7 +61,7 @@ const Table = ({
       }
       return 0;
     });
-  }, [data, sortConfig]);
+  }, [data, sortConfig, columns]);
 
   const handleSelectAll = (checked) => {
     if (checked) {

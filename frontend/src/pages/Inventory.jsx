@@ -6,13 +6,12 @@ import {
   createInventoryMovement,  
   getInventoryMovements,    
   updateInventoryItem, 
-  deleteInventoryItem, 
+  deleteInventoryItem, // ✅ Sin restore
   getProducts,
   getLocations,
   getProviders
 } from '@/api';
 import '../styles/Inventory.css';
-
 
 const Inventory = () => {
   const [inventory, setInventory] = useState([]);
@@ -31,28 +30,20 @@ const Inventory = () => {
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(false);
 
-
   useEffect(() => {
     loadData();
   }, []);
-
 
   const loadData = async () => {
     try {
       setLoading(true);
       const [invData, movData, prodData, locData, provData] = await Promise.all([
-        getInventory(),
+        getInventory(), // ✅ Sin parámetro showDeleted
         getInventoryMovements(),
         getProducts(),
         getLocations(),
         getProviders()
       ]);
-      
-      console.log('Inventory data:', invData);
-      console.log('Movements data:', movData); 
-      console.log('Products data:', prodData);
-      console.log('Locations data:', locData);
-      console.log('Providers data:', provData);
       
       setInventory(invData);
       setMovements(movData);   
@@ -67,7 +58,6 @@ const Inventory = () => {
     }
   };
 
-
   const filteredInventory = useMemo(() => {
     return inventory.filter((i) => {
       const byName = i.nombre_producto?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -76,7 +66,6 @@ const Inventory = () => {
       return byName && bySede && byEstado;
     });
   }, [inventory, searchTerm, selectedSede, selectedEstado]);
-
 
   const filteredMovements = useMemo(() => {
     return movements.filter((m) => {
@@ -87,7 +76,6 @@ const Inventory = () => {
     });
   }, [movements, searchTerm, selectedSede, selectedMovementType]);
 
-
   const inventoryColumns = [
     { key: 'nombre_producto', title: 'Producto' },
     { key: 'nombre_sede', title: 'Sede' },
@@ -97,7 +85,6 @@ const Inventory = () => {
     { key: 'estado', title: 'Estado', render: (v) => <span className={`status-badge status-badge--${String(v).toLowerCase()}`}>{v}</span> },
   ];
 
-  // Actualiza las columnas de movimientos
   const movementColumns = [
     { key: 'nombre_producto', title: 'Producto' },
     { key: 'nombre_sede', title: 'Sede' },
@@ -108,7 +95,9 @@ const Inventory = () => {
       render: (v) => {
         const colors = {
           'Entrada': 'success',
-          'Salida': 'danger'
+          'Salida': 'danger',
+          'Ajuste': 'warning',
+          'Eliminación': 'default' // ✅ Nuevo tipo
         };
         return <span className={`status-badge status-badge--${colors[v] || 'default'}`}>{v}</span>;
       }
@@ -120,8 +109,6 @@ const Inventory = () => {
     { key: 'usuario', title: 'Usuario' },
     { key: 'fecha_movimiento', title: 'Fecha', render: (v) => new Date(v).toLocaleString('es-MX') },
   ];
-
-
 
   const onCreate = async (payload) => {
     try {
@@ -135,12 +122,10 @@ const Inventory = () => {
     }
   };
 
-
   const onEdit = (row) => { 
     setEditing(row); 
     setShowModal(true); 
   };
-
 
   const onSaveEdit = async (payload) => {
     try {
@@ -155,9 +140,8 @@ const Inventory = () => {
     }
   };
 
-
   const handleDelete = async (id) => {
-    if (window.confirm('¿Estás seguro de que deseas eliminar este registro?')) {
+    if (window.confirm('⚠️ ¿Estás seguro? Esta acción es permanente y se registrará en el historial.')) {
       try {
         await deleteInventoryItem(id);
         await loadData();
@@ -169,7 +153,6 @@ const Inventory = () => {
     }
   };
 
-
   if (loading) {
     return (
       <div className="inventory-page">
@@ -180,13 +163,11 @@ const Inventory = () => {
     );
   }
 
-
   return (
     <div className="inventory-page">
       <div className="inventory-header">
         <h1>Inventario</h1>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {/* ⭐ AGREGADO: Botones para cambiar vista */}
           <Button 
             variant={view === 'stock' ? 'primary' : 'secondary'}
             onClick={() => setView('stock')}
@@ -248,7 +229,9 @@ const Inventory = () => {
               options={[
                 { label: 'Todos', value: 'Todos' },
                 { label: 'Entrada', value: 'Entrada' },
-                { label: 'Salida', value: 'Salida' }
+                { label: 'Salida', value: 'Salida' },
+                { label: 'Ajuste', value: 'Ajuste' },
+                { label: 'Eliminación', value: 'Eliminación' } // ✅ Nueva opción
               ]} 
             />
           )}
@@ -262,8 +245,12 @@ const Inventory = () => {
             data={filteredInventory}
             actions={(row) => (
               <>
-                <Button size="small" variant="secondary" onClick={() => onEdit(row)}>Editar</Button>
-                <Button size="small" variant="danger" onClick={() => handleDelete(row.id_inventario)}>Eliminar</Button>
+                <Button size="small" variant="secondary" onClick={() => onEdit(row)}>
+                  Editar
+                </Button>
+                <Button size="small" variant="danger" onClick={() => handleDelete(row.id_inventario)}>
+                  Eliminar
+                </Button>
               </>
             )}
           />
@@ -290,7 +277,6 @@ const Inventory = () => {
           providers={providers.filter(p => p.estado === 'Activo')}
         />
       </Modal>
-
     </div>
   );
 };

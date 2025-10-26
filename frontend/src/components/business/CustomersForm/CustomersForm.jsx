@@ -22,7 +22,6 @@ const CustomersForm = ({
   const validate = () => {
     const e = {};
     
-    // ⭐ Validar ID solo en modo create
     if (mode === 'create' && (!values.id_cliente || values.id_cliente.trim() === '')) {
       e.id_cliente = 'ID de cliente es requerido';
     }

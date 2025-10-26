@@ -8,6 +8,8 @@ import Sales from './pages/Sales';
 import Orders from './pages/Orders';
 import Suppliers from './pages/Providers';
 import Customers from './pages/Customers';
+import Appointments from './pages/Appointments';
+import Alerts from './pages/Alerts';
 import Navbar from './components/layout/Navbar';
 import './App.css';
 
@@ -51,7 +53,6 @@ const RootRedirect = () => {
 };
 
 // Componentes placeholder para las demás rutas
-const Alerts = () => <div className="page-placeholder"><h1>🔔 Alertas</h1><p>Página en desarrollo</p></div>;
 const Employee = () => <div className="page-placeholder"><h1>👨‍💼 Panel de Empleado</h1><p>Bienvenido al panel de empleados</p></div>;
 
 function App() {
@@ -104,6 +105,15 @@ function App() {
                           </ProtectedRoute>
                         } 
                       />
+
+                      <Route
+                        path="citas"
+                        element={
+                          <ProtectedRoute allowedRoles={[1, 2]}>
+                            <Appointments />
+                          </ProtectedRoute>
+                        }
+                      />  
                       
                       <Route 
                         path="productos" 

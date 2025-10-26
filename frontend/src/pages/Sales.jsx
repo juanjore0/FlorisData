@@ -79,7 +79,6 @@ const Sales = () => {
       title: 'Estado', 
       render: (v) => {
         const colors = {
-          'Pendiente': 'warning',
           'Completada': 'success',
           'Cancelada': 'danger'
         };
@@ -89,13 +88,18 @@ const Sales = () => {
     { 
       key: 'fecha_venta', 
       title: 'Fecha', 
-      render: (v) => new Date(v).toLocaleString('es-MX', { 
-        year: 'numeric', 
-        month: 'short', 
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
+      render: (v) => {
+        if (!v) return '-';
+        
+        // ✅ Formato manual sin conversión de zona horaria
+        const [fecha, hora] = String(v).split(' ');
+        if (!fecha || !hora) return v;
+        
+        const [year, month, day] = fecha.split('-');
+        const [hour, minute] = hora.split(':');
+        
+        return `${day}/${month}/${year} ${hour}:${minute}`;
+      }
     },
   ];
 
@@ -122,16 +126,14 @@ const Sales = () => {
     }
   };
 
+  // ✅ ACTUALIZADO: Ya no pide la sede, el backend la obtiene
   const handleCancelSale = async (saleId) => {
     if (!window.confirm('¿Está seguro de cancelar esta venta? Los productos se devolverán al inventario.')) {
       return;
     }
 
-    const sede = prompt('Ingrese el ID de la sede donde se realizó la venta:');
-    if (!sede) return;
-
     try {
-      await cancelSale(saleId, { id_sede: parseInt(sede), id_usuario: 1 });
+      await cancelSale(saleId, { id_usuario: 1 });
       await loadData();
       setShowDetailsModal(false);
       alert('Venta cancelada exitosamente');
@@ -178,7 +180,6 @@ const Sales = () => {
             onChange={(e) => setSelectedEstado(e.target.value)} 
             options={[
               { label: 'Todos', value: 'Todos' },
-              { label: 'Pendiente', value: 'Pendiente' },
               { label: 'Completada', value: 'Completada' },
               { label: 'Cancelada', value: 'Cancelada' }
             ]} 
