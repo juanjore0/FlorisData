@@ -24,6 +24,17 @@ const Appointments = () => {
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  // 🔒 Obtener usuario autenticado
+  const usuario = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('usuario') || '{}');
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const isEmpleado = usuario.id_rol === 3;
+
   useEffect(() => {
     loadData();
   }, []);
@@ -146,12 +157,13 @@ const Appointments = () => {
     }
   };
 
+  // ✅ ACTUALIZADO: Ya no pasa id_usuario
   const handleCancelAppointment = async (appointmentId) => {
     const motivo = prompt('¿Motivo de cancelación?');
     if (motivo === null) return;
 
     try {
-      await deleteAppointment(appointmentId, { id_usuario: 1, motivo });
+      await deleteAppointment(appointmentId, { motivo });
       await loadData();
       alert('Cita cancelada exitosamente');
     } catch (error) {
@@ -180,7 +192,13 @@ const Appointments = () => {
       </div>
 
       <Card padding="medium" shadow="small" className="appointments-controls">
-        <div className="controls-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+        {/* 🔒 Grid dinámico: 4 columnas para admin, 3 para empleado */}
+        <div 
+          className="controls-grid" 
+          style={{ 
+            gridTemplateColumns: isEmpleado ? 'repeat(3, 1fr)' : 'repeat(4, 1fr)' 
+          }}
+        >
           <Input 
             id="search" 
             label="Buscar" 
@@ -190,19 +208,22 @@ const Appointments = () => {
             leftIcon={<span>🔍</span>} 
           />
           
-          <Select 
-            id="location" 
-            label="Sede" 
-            value={selectedLocation} 
-            onChange={(e) => setSelectedLocation(e.target.value)} 
-            options={[
-              { label: 'Todas las Sedes', value: 'Todos' },
-              ...(locations || []).map(l => ({
-                label: l.nombre_sede,
-                value: l.nombre_sede
-              }))
-            ]} 
-          />
+          {/* 🔒 Filtro de sede solo visible para Admin/Gerente */}
+          {!isEmpleado && (
+            <Select 
+              id="location" 
+              label="Sede" 
+              value={selectedLocation} 
+              onChange={(e) => setSelectedLocation(e.target.value)} 
+              options={[
+                { label: 'Todas las Sedes', value: 'Todos' },
+                ...(locations || []).map(l => ({
+                  label: l.nombre_sede,
+                  value: l.nombre_sede
+                }))
+              ]} 
+            />
+          )}
 
           <Select 
             id="tipo" 
@@ -268,6 +289,7 @@ const Appointments = () => {
           mode={editing ? 'edit' : 'create'}
           customers={customers}
           locations={locations}
+          currentUser={usuario} // 🔒 Pasar usuario para control de acceso
         />
       </Modal>
     </div>

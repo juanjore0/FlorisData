@@ -17,7 +17,6 @@ const Navbar = () => {
         if (userId) {
           const user = await fetchUserData(userId);
           setUserData(user);
-          console.log('Datos del usuario:', user);
         }
       } catch (error) {
         console.error('Error al obtener datos del usuario:', error);
@@ -42,6 +41,7 @@ const Navbar = () => {
     // Empleado (3)
     if (userRole === 3) {
       return [
+        { path: '/inventario', icon: '📋', label: 'Inventario' },
         { path: '/ventas', icon: '💰', label: 'Ventas' },
         { path: '/pedidos', icon: '📝', label: 'Pedidos' },
         { path: '/citas', icon: '📅', label: 'Citas' },
@@ -54,6 +54,7 @@ const Navbar = () => {
     if (userRole === 2) {
       return [
         { path: '/dashboard', icon: '📊', label: 'Dashboard' },
+        { path: '/estadisticas', icon: '📈', label: 'Estadísticas' },
         { path: '/productos', icon: '📦', label: 'Productos' },
         { path: '/inventario', icon: '📋', label: 'Inventario' },
         { path: '/ventas', icon: '💰', label: 'Ventas' },
@@ -68,7 +69,8 @@ const Navbar = () => {
     // Admin (1)
     return [
       { path: '/dashboard', icon: '📊', label: 'Dashboard' },
-      { path: '/usuarios', icon: '👤', label: 'Usuarios' },
+      { path: '/estadisticas', icon: '📈', label: 'Estadísticas' },
+      { path: '/configuracion', icon: '⚙️', label: 'Configuración' },
       { path: '/productos', icon: '📦', label: 'Productos' },
       { path: '/inventario', icon: '📋', label: 'Inventario' },
       { path: '/ventas', icon: '💰', label: 'Ventas' },

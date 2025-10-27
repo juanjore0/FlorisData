@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Form, FormGroup, FormRow, Input, Select, Button, Card } from '@/components/common';
 
-const SaleForm = ({ onSubmit, onCancel, customers, products, locations }) => {
+const SaleForm = ({ onSubmit, onCancel, customers, products, locations, currentUser = {} }) => {
+  // 🔒 Detectar si es empleado
+  const isEmpleado = currentUser?.id_rol === 3;
+  
   const [formData, setFormData] = useState({
     id_cliente: '',
     id_sede: '',
@@ -15,6 +18,13 @@ const SaleForm = ({ onSubmit, onCancel, customers, products, locations }) => {
     cantidad: 1,
     precio_unitario: '',
   });
+
+  // 🔒 Si es empleado, asignar automáticamente su sede
+  useEffect(() => {
+    if (isEmpleado && currentUser.id_sede) {
+      setFormData(prev => ({ ...prev, id_sede: currentUser.id_sede }));
+    }
+  }, [isEmpleado, currentUser.id_sede]);
 
   const handleChange = (field) => (e) => {
     setFormData(prev => ({ ...prev, [field]: e.target.value }));
@@ -94,14 +104,13 @@ const SaleForm = ({ onSubmit, onCancel, customers, products, locations }) => {
       return;
     }
 
-    // ✅ PAYLOAD ACTUALIZADO
+    // ✅ PAYLOAD ACTUALIZADO - Ya no envía id_usuario
     const payload = {
       id_cliente: formData.id_cliente || null,
-      id_sede: parseInt(formData.id_sede),  // ✅ id_sede incluido
-      id_usuario: 1,  // ✅ TODO: Obtener del contexto de autenticación
+      id_sede: parseInt(formData.id_sede),
       metodo_pago: formData.metodo_pago,
       notas: formData.notas || '',
-      items: items.map(item => ({  // ✅ Cambió de 'productos' a 'items'
+      items: items.map(item => ({
         id_producto: parseInt(item.id_producto),
         cantidad: item.cantidad,
         precio_unitario: item.precio_unitario,
@@ -132,20 +141,31 @@ const SaleForm = ({ onSubmit, onCancel, customers, products, locations }) => {
         </FormGroup>
 
         <FormGroup>
-          <Select
-            id="sale-location"
-            label="Sede"
-            value={formData.id_sede}
-            onChange={handleChange('id_sede')}
-            options={[
-              { label: 'Seleccionar sede...', value: '' },
-              ...locations.map(l => ({
-                label: l.nombre_sede,
-                value: l.id_sede
-              }))
-            ]}
-            required
-          />
+          {/* 🔒 Selector condicional de sede */}
+          {!isEmpleado ? (
+            <Select
+              id="sale-location"
+              label="Sede"
+              value={formData.id_sede}
+              onChange={handleChange('id_sede')}
+              options={[
+                { label: 'Seleccionar sede...', value: '' },
+                ...locations.map(l => ({
+                  label: l.nombre_sede,
+                  value: l.id_sede
+                }))
+              ]}
+              required
+            />
+          ) : (
+            <Input
+              id="sale-location-display"
+              label="Sede"
+              value={locations.find(l => l.id_sede === formData.id_sede)?.nombre_sede || 'Cargando...'}
+              disabled
+              readOnly
+            />
+          )}
         </FormGroup>
 
         <FormGroup>

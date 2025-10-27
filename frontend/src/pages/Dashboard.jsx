@@ -1,67 +1,65 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Button, Card, MetricCard, Table } from '@/components/common';
-import { getProducts } from '@/api';
+import { getProducts, getDashboardStats } from '@/api';
 import '../styles/Dashboard.css';
 import { useNavigate } from 'react-router-dom';
 
 const Dashboard = () => {
   const navigate = useNavigate();
-
-  const [stats, setStats] = useState([
-    { id: 1, title: 'Ventas Hoy', value: '$2,450', icon: '💰', color: 'green', change: '+12%', changeType: 'positive' },
-    { id: 2, title: 'Pedidos Pendientes', value: '24', icon: '📦', color: 'yellow', change: '+5%', changeType: 'neutral' },
-    { id: 3, title: 'Productos', value: '0', icon: '🌸', color: 'blue' },
-    { id: 4, title: 'Clientes', value: '89', icon: '👥', color: 'purple', change: '+15', changeType: 'positive' },
-    { id: 5, title: 'Inventario Bajo', value: '12', icon: '⚠️', color: 'red', change: '-3', changeType: 'negative' },
-    { id: 6, title: 'Ventas Mes', value: '$45,890', icon: '📊', color: 'green', change: '+23%', changeType: 'positive' },
-  ]);
-
+  const [stats, setStats] = useState(null);
   const [recentProducts, setRecentProducts] = useState([]);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loading, setLoading] = useState(true);
+
+  // 🔒 Obtener usuario autenticado
+  const usuario = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('usuario') || '{}');
+    } catch {
+      return {};
+    }
+  }, []);
 
   useEffect(() => {
-    const loadDashboardData = async () => {
-      try {
-        setLoadingProducts(true);
-        const products = await getProducts();
-        
-        // Actualizar número total de productos
-        setStats(prevStats =>
-          prevStats.map(stat => {
-            if (stat.title === 'Productos') {
-              return { ...stat, value: products.length.toString() };
-            }
-            return stat;
-          })
-        );
-
-        // Cargar productos recientes
-        const recent = products
-          .sort((a, b) => {
-            if (a.fecha_creacion && b.fecha_creacion) {
-              return new Date(b.fecha_creacion) - new Date(a.fecha_creacion);
-            }
-            return b.id_producto - a.id_producto;
-          })
-          .slice(0, 5)
-          .map(product => ({
-            id: product.id_producto,
-            name: product.nombre_producto,
-            category: product.category, 
-            price: product.precio,
-            created_at: product.fecha_creacion
-          }));
-
-        setRecentProducts(recent);
-      } catch (error) {
-        console.error('Error cargando datos del dashboard:', error);
-      } finally {
-        setLoadingProducts(false);
-      }
-    };
-
     loadDashboardData();
   }, []);
+
+  const loadDashboardData = async () => {
+    try {
+      setLoading(true);
+      
+      // Cargar estadísticas y productos en paralelo
+      const [statsData, productsData] = await Promise.all([
+        getDashboardStats(),
+        getProducts()
+      ]);
+
+      setStats(statsData);
+
+      // Cargar productos recientes
+      const recent = productsData
+        .sort((a, b) => {
+          if (a.fecha_creacion && b.fecha_creacion) {
+            return new Date(b.fecha_creacion) - new Date(a.fecha_creacion);
+          }
+          return b.id_producto - a.id_producto;
+        })
+        .slice(0, 5)
+        .map(product => ({
+          id: product.id_producto,
+          name: product.nombre_producto,
+          category: product.categoria || 'Sin categoría',
+          price: product.precio,
+          created_at: product.fecha_creacion
+        }));
+
+      setRecentProducts(recent);
+    } catch (error) {
+      console.error('Error cargando datos del dashboard:', error);
+      alert('Error al cargar datos del dashboard: ' + (error.response?.data?.error || error.message));
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const productColumns = useMemo(() => ([
     { key: 'name', title: 'Producto' },
@@ -70,29 +68,93 @@ const Dashboard = () => {
     {
       key: 'created_at',
       title: 'Agregado',
-      render: (v) => v ? new Date(v).toLocaleDateString() : 'N/A'
+      render: (v) => v ? new Date(v).toLocaleDateString('es-MX') : 'N/A'
     },
   ]), []);
+
+  // Función para formatear dinero
+  const formatCurrency = (value) => {
+    return new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN'
+    }).format(value);
+  };
+
+  // Función para determinar el tipo de cambio
+  const getChangeType = (change) => {
+    if (change > 0) return 'positive';
+    if (change < 0) return 'negative';
+    return 'neutral';
+  };
+
+  if (loading) {
+    return (
+      <div className="dashboard">
+        <div style={{ textAlign: 'center', padding: '2rem' }}>
+          <p>Cargando dashboard...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="dashboard">
       <div className="dashboard-header">
         <h1>Dashboard</h1>
-        <p>Bienvenido al sistema de gestión FlorisData</p>
+        <p>Bienvenido al sistema de gestión FlorisData{usuario.nombre ? `, ${usuario.nombre}` : ''}</p>
       </div>
 
       <div className="stats-grid">
-        {stats.map((s) => (
-          <MetricCard
-            key={s.id}
-            title={s.title}
-            value={s.value}
-            change={s.change}
-            changeType={s.changeType}
-            icon={<span>{s.icon}</span>}
-            color={s.color}
-          />
-        ))}
+        {/* 1. Ventas Hoy */}
+        <MetricCard
+          title="Ventas Hoy"
+          value={formatCurrency(stats?.ventas_hoy?.total || 0)}
+          icon={<span>💰</span>}
+          color="green"
+        />
+
+        {/* 2. Pedidos Pendientes */}
+        <MetricCard
+          title="Pedidos Pendientes"
+          value={stats?.pedidos_pendientes || 0}
+          icon={<span>📦</span>}
+          color="yellow"
+        />
+
+        {/* 3. Productos */}
+        <MetricCard
+          title="Productos"
+          value={stats?.productos_total || 0}
+          icon={<span>🌸</span>}
+          color="blue"
+        />
+
+        {/* 4. Clientes */}
+        <MetricCard
+          title="Clientes Activos"
+          value={stats?.clientes_total || 0}
+          icon={<span>👥</span>}
+          color="purple"
+        />
+
+        {/* 5. Inventario Bajo */}
+        <MetricCard
+          title="Inventario Bajo"
+          value={stats?.inventario_bajo || 0}
+          icon={<span>⚠️</span>}
+          color="red"
+          changeType={stats?.inventario_bajo > 0 ? 'negative' : 'neutral'}
+        />
+
+        {/* 6. Ventas Mes */}
+        <MetricCard
+          title="Ventas del Mes"
+          value={formatCurrency(stats?.ventas_mes?.total || 0)}
+          change={stats?.ventas_mes?.cambio !== 0 ? `${stats.ventas_mes.cambio > 0 ? '+' : ''}${stats.ventas_mes.cambio}%` : null}
+          changeType={getChangeType(stats?.ventas_mes?.cambio || 0)}
+          icon={<span>📊</span>}
+          color="green"
+        />
       </div>
 
       <div className="dashboard-content">
@@ -104,11 +166,7 @@ const Dashboard = () => {
             </Button>
           </div>
           
-          {loadingProducts ? (
-            <div style={{ textAlign: 'center', padding: '2rem' }}>
-              <p>Cargando productos...</p>
-            </div>
-          ) : recentProducts.length > 0 ? (
+          {recentProducts.length > 0 ? (
             <Table 
               columns={productColumns} 
               data={recentProducts}
@@ -131,10 +189,18 @@ const Dashboard = () => {
         <Card padding="medium" shadow="small" className="quick-actions">
           <h2>Acciones Rápidas</h2>
           <div className="actions-grid">
-            <Button variant="primary" icon="🛒" onClick={() => navigate('/ventas')}>Nueva Venta</Button>
-            <Button variant="success" icon="➕" onClick={() => navigate('/productos')}>Agregar Producto</Button>
-            <Button variant="warning" icon="📋" onClick={() => navigate('/pedidos')}>Ver Pedidos</Button>
-            <Button variant="outline" icon="📈" onClick={() => navigate('/reportes')}>Reportes</Button>
+            <Button variant="primary" icon="🛒" onClick={() => navigate('/ventas')}>
+              Nueva Venta
+            </Button>
+            <Button variant="success" icon="➕" onClick={() => navigate('/productos')}>
+              Agregar Producto
+            </Button>
+            <Button variant="warning" icon="📋" onClick={() => navigate('/pedidos')}>
+              Ver Pedidos
+            </Button>
+            <Button variant="outline" icon="📊" onClick={() => navigate('/analytics')}>
+              Analytics
+            </Button>
           </div>
         </Card>
       </div>

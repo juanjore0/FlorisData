@@ -1,7 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Form, FormGroup, FormRow, Input, Select, Button } from '@/components/common';
 
-const AppointmentForm = ({ initialValues, onSubmit, onCancel, mode = 'create', customers = [], locations = [] }) => {
+const AppointmentForm = ({ 
+  initialValues, 
+  onSubmit, 
+  onCancel, 
+  mode = 'create', 
+  customers = [], 
+  locations = [],
+  currentUser = {} // 🔒 Nuevo prop
+}) => {
+  // 🔒 Detectar si es empleado
+  const isEmpleado = currentUser?.id_rol === 3;
+  
   const [formData, setFormData] = useState({
     id_cliente: '',
     id_sede: '',
@@ -14,20 +25,17 @@ const AppointmentForm = ({ initialValues, onSubmit, onCancel, mode = 'create', c
     comentarios: '',
   });
 
-  // ⭐ NUEVO: useEffect para formatear datos al editar
+  // ⭐ useEffect para formatear datos al editar
   useEffect(() => {
     if (initialValues) {
-      // Formatear fecha a YYYY-MM-DD
       let formattedDate = '';
       if (initialValues.fecha_cita) {
         const date = new Date(initialValues.fecha_cita);
         formattedDate = date.toISOString().split('T')[0];
       }
 
-      // Formatear hora a HH:MM
       let formattedTime = '';
       if (initialValues.hora_cita) {
-        // Si viene como "14:30:00", extraer solo "14:30"
         formattedTime = initialValues.hora_cita.substring(0, 5);
       }
 
@@ -44,6 +52,13 @@ const AppointmentForm = ({ initialValues, onSubmit, onCancel, mode = 'create', c
       });
     }
   }, [initialValues]);
+
+  // 🔒 Si es empleado, asignar automáticamente su sede
+  useEffect(() => {
+    if (isEmpleado && currentUser.id_sede && !initialValues) {
+      setFormData(prev => ({ ...prev, id_sede: currentUser.id_sede }));
+    }
+  }, [isEmpleado, currentUser.id_sede, initialValues]);
 
   const handleChange = (field) => (e) => {
     setFormData(prev => ({ ...prev, [field]: e.target.value }));
@@ -77,11 +92,11 @@ const AppointmentForm = ({ initialValues, onSubmit, onCancel, mode = 'create', c
       return;
     }
 
+    // ✅ ACTUALIZADO: Ya no envía id_usuario
     const payload = {
       ...formData,
       id_cliente: parseInt(formData.id_cliente),
       id_sede: parseInt(formData.id_sede),
-      id_usuario: 1 // Cambiar por el usuario autenticado
     };
 
     onSubmit(payload);
@@ -110,21 +125,32 @@ const AppointmentForm = ({ initialValues, onSubmit, onCancel, mode = 'create', c
         </FormGroup>
 
         <FormGroup>
-          <Select
-            id="appointment-location"
-            label="Sede"
-            value={formData.id_sede}
-            onChange={handleChange('id_sede')}
-            options={[
-              { label: 'Seleccionar sede...', value: '' },
-              ...(locations || []).map(l => ({
-                label: l.nombre_sede,
-                value: l.id_sede
-              }))
-            ]}
-            required
-            disabled={mode === 'edit'}
-          />
+          {/* 🔒 Selector de sede condicional */}
+          {!isEmpleado ? (
+            <Select
+              id="appointment-location"
+              label="Sede"
+              value={formData.id_sede}
+              onChange={handleChange('id_sede')}
+              options={[
+                { label: 'Seleccionar sede...', value: '' },
+                ...(locations || []).map(l => ({
+                  label: l.nombre_sede,
+                  value: l.id_sede
+                }))
+              ]}
+              required
+              disabled={mode === 'edit'}
+            />
+          ) : (
+            <Input
+              id="appointment-location-display"
+              label="Sede"
+              value={locations.find(l => l.id_sede === formData.id_sede)?.nombre_sede || 'Cargando...'}
+              disabled
+              readOnly
+            />
+          )}
         </FormGroup>
 
         <FormGroup>

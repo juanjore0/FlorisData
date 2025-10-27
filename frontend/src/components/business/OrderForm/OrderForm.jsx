@@ -1,7 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Form, FormGroup, FormRow, Input, Select, Button, Card } from '@/components/common';
 
-const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', customers = [], products = [], locations = [] }) => {
+const OrderForm = ({ 
+  initialValues, 
+  onSubmit, 
+  onCancel, 
+  mode = 'create', 
+  customers = [], 
+  products = [], 
+  locations = [],
+  currentUser = {} // 🔒 Nuevo prop
+}) => {
+  // 🔒 Detectar si es empleado
+  const isEmpleado = currentUser?.id_rol === 3;
   
   const [formData, setFormData] = useState({
     id_cliente: '',
@@ -19,10 +30,9 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
     precio_unitario: '',
   });
 
-  // ⭐ NUEVO: useEffect para formatear fecha y cargar datos al editar
+  // ⭐ useEffect para formatear fecha y cargar datos al editar
   useEffect(() => {
     if (initialValues) {
-      // Formatear fecha a YYYY-MM-DD
       let formattedDate = '';
       if (initialValues.fecha_entrega) {
         const date = new Date(initialValues.fecha_entrega);
@@ -39,6 +49,13 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
       });
     }
   }, [initialValues]);
+
+  // 🔒 Si es empleado, asignar automáticamente su sede
+  useEffect(() => {
+    if (isEmpleado && currentUser.id_sede && !initialValues) {
+      setFormData(prev => ({ ...prev, id_sede: currentUser.id_sede }));
+    }
+  }, [isEmpleado, currentUser.id_sede, initialValues]);
 
   // Cargar detalles de productos al editar
   useEffect(() => {
@@ -185,21 +202,32 @@ const OrderForm = ({ initialValues, onSubmit, onCancel, mode = 'create', custome
         </FormGroup>
 
         <FormGroup>
-          <Select
-            id="order-location"
-            label="Sede"
-            value={formData.id_sede}
-            onChange={handleChange('id_sede')}
-            options={[
-              { label: 'Seleccionar sede...', value: '' },
-              ...(locations || []).map(l => ({
-                label: l.nombre_sede,
-                value: l.id_sede
-              }))
-            ]}
-            required
-            disabled={mode === 'edit'}
-          />
+          {/* 🔒 Selector de sede condicional */}
+          {!isEmpleado ? (
+            <Select
+              id="order-location"
+              label="Sede"
+              value={formData.id_sede}
+              onChange={handleChange('id_sede')}
+              options={[
+                { label: 'Seleccionar sede...', value: '' },
+                ...(locations || []).map(l => ({
+                  label: l.nombre_sede,
+                  value: l.id_sede
+                }))
+              ]}
+              required
+              disabled={mode === 'edit'}
+            />
+          ) : (
+            <Input
+              id="order-location-display"
+              label="Sede"
+              value={locations.find(l => l.id_sede === formData.id_sede)?.nombre_sede || 'Cargando...'}
+              disabled
+              readOnly
+            />
+          )}
         </FormGroup>
 
         <FormGroup>

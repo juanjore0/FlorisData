@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Form, FormGroup, FormRow, Input, Select, Button } from '@/components/common';
 
 const DEFAULT_VALUES = {
@@ -20,7 +20,11 @@ const InventoryForm = ({
   products = [],
   locations = [],
   providers = [],
+  currentUser = {}, // 🔒 Nuevo prop para el usuario autenticado
 }) => {
+  // 🔒 Detectar si es empleado
+  const isEmpleado = currentUser?.id_rol === 3;
+  
   const [values, setValues] = useState({
     id_producto: initialValues.id_producto ?? '',
     id_sede: initialValues.id_sede ?? '',
@@ -33,6 +37,13 @@ const InventoryForm = ({
   });
   
   const [errors, setErrors] = useState({});
+
+  // 🔒 Si es empleado, asignar automáticamente su sede
+  useEffect(() => {
+    if (isEmpleado && currentUser.id_sede) {
+      setValues(prev => ({ ...prev, id_sede: currentUser.id_sede }));
+    }
+  }, [isEmpleado, currentUser.id_sede]);
 
   const validate = () => {
     const e = {};
@@ -76,7 +87,7 @@ const InventoryForm = ({
       stock_minimo: Number(values.stock_minimo),
       estado: values.estado,
       motivo: values.motivo || (mode === 'edit' ? 'Edición manual de inventario' : ''),
-      id_usuario: 1,
+      // ❌ Ya no enviar id_usuario, el backend lo obtiene del header
     };
     
     if (mode === 'create') {
@@ -105,19 +116,30 @@ const InventoryForm = ({
           />
         </FormGroup>
         <FormGroup>
-          <Select
-            id="inv-location"
-            label="Sede"
-            value={values.id_sede}
-            onChange={handleChange('id_sede')}
-            options={[
-              { label: 'Seleccionar…', value: '' },
-              ...locations.map(l => ({ label: l.nombre_sede, value: l.id_sede }))
-            ]}
-            error={errors.id_sede}
-            required
-            disabled={mode === 'edit'}
-          />
+          {/* 🔒 Ocultar selector de sede para empleados */}
+          {!isEmpleado ? (
+            <Select
+              id="inv-location"
+              label="Sede"
+              value={values.id_sede}
+              onChange={handleChange('id_sede')}
+              options={[
+                { label: 'Seleccionar…', value: '' },
+                ...locations.map(l => ({ label: l.nombre_sede, value: l.id_sede }))
+              ]}
+              error={errors.id_sede}
+              required
+              disabled={mode === 'edit'}
+            />
+          ) : (
+            <Input
+              id="inv-location-display"
+              label="Sede"
+              value={locations.find(l => l.id_sede === values.id_sede)?.nombre_sede || 'Cargando...'}
+              disabled
+              readOnly
+            />
+          )}
         </FormGroup>
       </FormRow>
 

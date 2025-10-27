@@ -2,7 +2,8 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { useState, useEffect } from 'react';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
-import Users from './pages/Users';
+import Analytics from './pages/Analytics';
+import Settings from './pages/Settings';
 import Products from './pages/Products';
 import Inventory from './pages/Inventory';
 import Sales from './pages/Sales';
@@ -19,13 +20,6 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
   const userRole = Number(localStorage.getItem('roleid'));
 
-  console.log('🔒 ProtectedRoute Check:', {
-    isAuthenticated,
-    userRole,
-    allowedRoles,
-    isAllowed: allowedRoles ? allowedRoles.includes(userRole) : 'No restriction'
-  });
-
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
@@ -41,7 +35,6 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     }
   }
 
-  console.log('✅ Acceso PERMITIDO');
   return children;
 };
 
@@ -97,12 +90,22 @@ function App() {
                         } 
                       />
 
-                      {/* Usuarios - Solo Admin (1) */}
+                      {/* Estadísticas - Solo Admin (1) y Propietario (2) */}
+                      <Route 
+                        path="estadisticas"
+                        element={
+                          <ProtectedRoute allowedRoles={[1, 2]}>
+                            <Analytics />
+                          </ProtectedRoute>
+                        }
+                      />
+
+                      {/* Configuración - Solo Admin (1) */}
                       <Route
-                        path="usuarios" 
+                        path="configuracion"
                         element={
                           <ProtectedRoute allowedRoles={[1]}> 
-                            <Users />
+                            <Settings />
                           </ProtectedRoute>
                         }
                       />
@@ -151,7 +154,7 @@ function App() {
                       <Route 
                         path="inventario" 
                         element={
-                          <ProtectedRoute allowedRoles={[1, 2]}>
+                          <ProtectedRoute allowedRoles={[1, 2, 3]}>
                             <Inventory />
                           </ProtectedRoute>
                         } 

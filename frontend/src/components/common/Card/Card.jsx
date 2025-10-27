@@ -92,13 +92,8 @@ const MetricCard = ({
           )}
         </div>
         
-        {change !== undefined && (
+        {change !== undefined && change !== null && (
           <div className={`metric-card__change metric-card__change--${changeType}`}>
-            <span className="metric-card__change-indicator">
-              {changeType === 'positive' && '↗️'}
-              {changeType === 'negative' && '↘️'}
-              {changeType === 'neutral' && '➡️'}
-            </span>
             <span className="metric-card__change-value">{change}</span>
           </div>
         )}

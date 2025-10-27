@@ -9,6 +9,17 @@ const api = axios.create({
   },
 });
 
+// 🔒 INTERCEPTOR: Envía el ID del usuario autenticado en cada petición
+api.interceptors.request.use((config) => {
+  const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+  if (usuario.id_usuario) {
+    config.headers['X-User-Id'] = usuario.id_usuario;
+  }
+  return config;
+}, (error) => {
+  return Promise.reject(error);
+});
+
 // ========== LOGIN ==========
 export const login = async (nombre_usuario, contrasena) => {
   try {
@@ -45,11 +56,16 @@ export const uploadImage = async (imageFile) => {
     const formData = new FormData();
     formData.append('image', imageFile);
 
-    const response = await axios.post(`${API_URL}/upload-image`, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
+    // Para FormData, necesitamos enviar X-User-Id manualmente
+    const usuario = JSON.parse(localStorage.getItem('usuario') || '{}');
+    const headers = {
+      'Content-Type': 'multipart/form-data',
+    };
+    if (usuario.id_usuario) {
+      headers['X-User-Id'] = usuario.id_usuario;
+    }
+
+    const response = await axios.post(`${API_URL}/upload-image`, formData, { headers });
     
     return response.data;
   } catch (error) {
@@ -57,7 +73,6 @@ export const uploadImage = async (imageFile) => {
     throw error;
   }
 };
-
 
 // ========== USUARIOS CRUD ==========
 export const getUsers = async () => {
@@ -110,7 +125,6 @@ export const getRoles = async () => {
   }
 };
 
-
 // ========== PRODUCTS CRUD ==========
 export const getProducts = async () => {
   try {
@@ -152,16 +166,6 @@ export const deleteProduct = async (productId) => {
   }
 };
 
-// ========== CATEGORIES ==========
-export const getCategories = async () => {
-  try {
-    const response = await api.get('/categories');
-    return response.data || [];
-  } catch (error) {
-    console.error('Error obteniendo categorías:', error.response?.data || error.message);
-    throw error;
-  }
-};
 
 // ========== INVENTARIO CRUD ==========
 export const getInventory = async (showDeleted = false) => {
@@ -173,7 +177,6 @@ export const getInventory = async (showDeleted = false) => {
     throw error;
   }
 };
-
 
 export const getInventoryMovements = async () => {
   try {
@@ -197,10 +200,10 @@ export const createInventoryItem = async (itemData) => {
 
 export const updateInventoryItem = async (itemId, itemData) => {
   try {
+    // Ya no es necesario pasar id_usuario manualmente, el backend lo obtiene del header
     const payload = {
       ...itemData,
-      id_usuario: 1, // 
-      motivo: itemData.motivo || 'Edición manual de inventario' //
+      motivo: itemData.motivo || 'Edición manual de inventario'
     };
     
     const response = await api.put(`/inventory/${itemId}`, payload);
@@ -210,7 +213,6 @@ export const updateInventoryItem = async (itemId, itemData) => {
     throw error;
   }
 };
-
 
 export const deleteInventoryItem = async (itemId) => {
   try {
@@ -252,8 +254,6 @@ export const createInventoryMovement = async (movementData) => {
     throw error;
   }
 };
-
-
 
 // ========== PROVEEDORES CRUD ==========
 export const createProvider = async (providerData) => {
@@ -358,8 +358,9 @@ export const updateSale = async (saleId, saleData) => {
   }
 };
 
-export const cancelSale = async (saleId, data) => {
+export const cancelSale = async (saleId, data = {}) => {
   try {
+    // Ya no es necesario pasar id_usuario, el backend lo obtiene automáticamente
     const response = await api.post(`/sales/${saleId}/cancel`, data);
     return response.data;
   } catch (error) {
@@ -409,7 +410,7 @@ export const updateOrder = async (orderId, orderData) => {
   }
 };
 
-export const completeOrder = async (orderId, data) => {
+export const completeOrder = async (orderId, data = {}) => {
   try {
     const response = await api.post(`/orders/${orderId}/complete`, data);
     return response.data;
@@ -438,7 +439,6 @@ export const getOrderReminders = async () => {
     throw error;
   }
 };
-
 
 // ========== CITAS/APPOINTMENTS CRUD ==========
 export const getAppointments = async () => {
@@ -481,7 +481,7 @@ export const updateAppointment = async (appointmentId, appointmentData) => {
   }
 };
 
-export const deleteAppointment = async (appointmentId, data) => {
+export const deleteAppointment = async (appointmentId, data = {}) => {
   try {
     const response = await api.delete(`/appointments/${appointmentId}`, { data });
     return response.data;
@@ -500,7 +500,6 @@ export const getAppointmentReminders = async () => {
     throw error;
   }
 };
-
 
 // ========== ALERTAS/DASHBOARD ==========
 export const getUpcomingAppointments = async () => {
@@ -542,6 +541,151 @@ export const getAlertsSummary = async () => {
     throw error;
   }
 };
+
+// ========== 📊 ANALYTICS ==========
+export const getSalesByMonth = async () => {
+  try {
+    const response = await api.get('/analytics/sales-by-month');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo ventas por mes:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getTopProducts = async () => {
+  try {
+    const response = await api.get('/analytics/top-products');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo top productos:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getSalesByLocation = async () => {
+  try {
+    const response = await api.get('/analytics/sales-by-location');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo ventas por sede:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getOrdersStatus = async () => {
+  try {
+    const response = await api.get('/analytics/orders-status');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo estado de pedidos:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getPaymentMethods = async () => {
+  try {
+    const response = await api.get('/analytics/payment-methods');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo métodos de pago:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const getAnalyticsSummary = async () => {
+  try {
+    const response = await api.get('/analytics/summary');
+    return response.data || {};
+  } catch (error) {
+    console.error('Error obteniendo resumen de analytics:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// ========== DASHBOARD ==========
+export const getDashboardStats = async () => {
+  try {
+    const response = await api.get('/dashboard/stats');
+    return response.data || {};
+  } catch (error) {
+    console.error('Error obteniendo estadísticas del dashboard:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// ========== SEDES ==========
+export const createLocation = async (locationData) => {
+  try {
+    const response = await api.post('/locations', locationData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando sede:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateLocation = async (id, locationData) => {
+  try {
+    const response = await api.put(`/locations/${id}`, locationData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando sede:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const deleteLocation = async (id) => {
+  try {
+    const response = await api.delete(`/locations/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error eliminando sede:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+// ========== CATEGORÍAS ==========
+export const getCategories = async () => {
+  try {
+    const response = await api.get('/categories');
+    return response.data || [];
+  } catch (error) {
+    console.error('Error obteniendo categorías:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const createCategory = async (categoryData) => {
+  try {
+    const response = await api.post('/categories', categoryData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creando categoría:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const updateCategory = async (id, categoryData) => {
+  try {
+    const response = await api.put(`/categories/${id}`, categoryData);
+    return response.data;
+  } catch (error) {
+    console.error('Error actualizando categoría:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
+export const deleteCategory = async (id) => {
+  try {
+    const response = await api.delete(`/categories/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error eliminando categoría:', error.response?.data || error.message);
+    throw error;
+  }
+};
+
 
 // Exportar instancia por si necesitas usarla directamente
 export default api;

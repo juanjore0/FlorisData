@@ -23,13 +23,24 @@ const Orders = () => {
   
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedEstado, setSelectedEstado] = useState('Todos');
-  const [selectedSede, setSelectedSede] = useState('Todas'); // ✅ AGREGADO
+  const [selectedSede, setSelectedSede] = useState('Todas');
   const [showModal, setShowModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [loading, setLoading] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
+
+  // 🔒 Obtener usuario autenticado
+  const usuario = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('usuario') || '{}');
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const isEmpleado = usuario.id_rol === 3;
 
   useEffect(() => {
     loadData();
@@ -58,7 +69,6 @@ const Orders = () => {
     }
   };
 
-  // ✅ ACTUALIZADO: Agregar filtro de sede
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
       const bySearch = (
@@ -75,14 +85,13 @@ const Orders = () => {
   const columns = [
     { key: 'id_pedido', title: 'ID Pedido' },
     { key: 'cliente', title: 'Cliente' },
-    { key: 'sede', title: 'Sede' }, // ✅ AGREGADO: Columna de sede
+    { key: 'sede', title: 'Sede' },
     { 
       key: 'fecha_entrega', 
       title: 'Fecha Entrega', 
       render: (v) => {
         if (!v) return '-';
         
-        // ✅ Formato sin conversión de timezone
         const [year, month, day] = v.split('-');
         return `${day}/${month}/${year}`;
       }
@@ -164,13 +173,14 @@ const Orders = () => {
     }
   };
 
+  // ✅ ACTUALIZADO: Ya no pasa id_usuario
   const handleCompleteOrder = async (orderId) => {
     if (!window.confirm('¿Marcar pedido como completado? Esto descontará los productos del inventario de la sede registrada.')) {
       return;
     }
 
     try {
-      await completeOrder(orderId, { id_usuario: 1 }); 
+      await completeOrder(orderId);
       await loadData();
       setShowDetailsModal(false);
       alert('Pedido completado exitosamente');
@@ -220,8 +230,13 @@ const Orders = () => {
       </div>
 
       <Card padding="medium" shadow="small" className="orders-controls">
-        {/* ✅ ACTUALIZADO: Grid con 3 columnas */}
-        <div className="controls-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+        {/* 🔒 Grid dinámico: 3 columnas para admin, 2 para empleado */}
+        <div 
+          className="controls-grid" 
+          style={{ 
+            gridTemplateColumns: isEmpleado ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' 
+          }}
+        >
           <Input 
             id="search" 
             label="Buscar" 
@@ -231,20 +246,22 @@ const Orders = () => {
             leftIcon={<span>🔍</span>} 
           />
           
-          {/* ✅ AGREGADO: Filtro de Sede */}
-          <Select 
-            id="sede" 
-            label="Sede" 
-            value={selectedSede} 
-            onChange={(e) => setSelectedSede(e.target.value)} 
-            options={[
-              { label: 'Todas las sedes', value: 'Todas' },
-              ...locations.map(l => ({
-                label: l.nombre_sede,
-                value: l.nombre_sede
-              }))
-            ]} 
-          />
+          {/* 🔒 Filtro de sede solo visible para Admin/Gerente */}
+          {!isEmpleado && (
+            <Select 
+              id="sede" 
+              label="Sede" 
+              value={selectedSede} 
+              onChange={(e) => setSelectedSede(e.target.value)} 
+              options={[
+                { label: 'Todas las sedes', value: 'Todas' },
+                ...locations.map(l => ({
+                  label: l.nombre_sede,
+                  value: l.nombre_sede
+                }))
+              ]} 
+            />
+          )}
           
           <Select 
             id="estado" 
@@ -303,6 +320,7 @@ const Orders = () => {
           customers={customers}
           products={products}
           locations={locations}
+          currentUser={usuario} // 🔒 Pasar usuario para control de acceso
         />
       </Modal>
 

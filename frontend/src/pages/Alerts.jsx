@@ -20,6 +20,17 @@ const Alerts = () => {
   const [selectedLocation, setSelectedLocation] = useState('Todas');
   const [loading, setLoading] = useState(false);
 
+  // 🔒 Obtener usuario autenticado
+  const usuario = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('usuario') || '{}');
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const isEmpleado = usuario.id_rol === 3;
+
   useEffect(() => {
     loadAlerts();
   }, []);
@@ -48,7 +59,7 @@ const Alerts = () => {
     }
   };
 
-  // ⭐ Filtrar datos por localización usando useMemo
+  // Filtrar datos por localización usando useMemo
   const filteredAppointments = useMemo(() => {
     if (selectedLocation === 'Todas') return upcomingAppointments;
     return upcomingAppointments.filter(apt => apt.sede === selectedLocation);
@@ -64,7 +75,7 @@ const Alerts = () => {
     return upcomingOrders.filter(order => order.sede === selectedLocation);
   }, [upcomingOrders, selectedLocation]);
 
-  // ⭐ Calcular resumen filtrado
+  // Calcular resumen filtrado
   const filteredSummary = useMemo(() => {
     return {
       upcoming_appointments: filteredAppointments.length,
@@ -101,19 +112,21 @@ const Alerts = () => {
       <div className="alerts-header">
         <h1>🔔 Centro de Alertas</h1>
         <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          {/* ⭐ Selector de localización */}
-          <Select
-            id="location-filter"
-            value={selectedLocation}
-            onChange={(e) => setSelectedLocation(e.target.value)}
-            options={[
-              { label: 'Todas las Sedes', value: 'Todas' },
-              ...(locations || []).map(l => ({
-                label: l.nombre_sede,
-                value: l.nombre_sede
-              }))
-            ]}
-          />
+          {/* 🔒 Selector de localización solo para Admin/Gerente */}
+          {!isEmpleado && (
+            <Select
+              id="location-filter"
+              value={selectedLocation}
+              onChange={(e) => setSelectedLocation(e.target.value)}
+              options={[
+                { label: 'Todas las Sedes', value: 'Todas' },
+                ...(locations || []).map(l => ({
+                  label: l.nombre_sede,
+                  value: l.nombre_sede
+                }))
+              ]}
+            />
+          )}
           <Button variant="secondary" onClick={loadAlerts}>
             Actualizar
           </Button>
@@ -127,9 +140,11 @@ const Alerts = () => {
           <div className="summary-content">
             <h3>{filteredSummary.upcoming_appointments}</h3>
             <p>Citas Próximas</p>
-            <span className="summary-subtitle">
-              {selectedLocation === 'Todas' ? 'Todas las sedes' : selectedLocation}
-            </span>
+            {!isEmpleado && (
+              <span className="summary-subtitle">
+                {selectedLocation === 'Todas' ? 'Todas las sedes' : selectedLocation}
+              </span>
+            )}
           </div>
         </Card>
 
@@ -138,9 +153,11 @@ const Alerts = () => {
           <div className="summary-content">
             <h3>{filteredSummary.low_stock}</h3>
             <p>Productos Bajo Stock</p>
-            <span className="summary-subtitle">
-              {selectedLocation === 'Todas' ? 'Todas las sedes' : selectedLocation}
-            </span>
+            {!isEmpleado && (
+              <span className="summary-subtitle">
+                {selectedLocation === 'Todas' ? 'Todas las sedes' : selectedLocation}
+              </span>
+            )}
           </div>
         </Card>
 
@@ -149,9 +166,11 @@ const Alerts = () => {
           <div className="summary-content">
             <h3>{filteredSummary.upcoming_orders}</h3>
             <p>Pedidos Próximos</p>
-            <span className="summary-subtitle">
-              {selectedLocation === 'Todas' ? 'Todas las sedes' : selectedLocation}
-            </span>
+            {!isEmpleado && (
+              <span className="summary-subtitle">
+                {selectedLocation === 'Todas' ? 'Todas las sedes' : selectedLocation}
+              </span>
+            )}
           </div>
         </Card>
       </div>
@@ -168,7 +187,7 @@ const Alerts = () => {
         {filteredAppointments.length === 0 ? (
           <p className="empty-message">
             ✅ No hay citas programadas para los próximos 7 días
-            {selectedLocation !== 'Todas' && ` en ${selectedLocation}`}
+            {!isEmpleado && selectedLocation !== 'Todas' && ` en ${selectedLocation}`}
           </p>
         ) : (
           <div className="alert-list">
@@ -206,7 +225,7 @@ const Alerts = () => {
         {filteredLowStock.length === 0 ? (
           <p className="empty-message">
             ✅ Todos los productos tienen stock suficiente
-            {selectedLocation !== 'Todas' && ` en ${selectedLocation}`}
+            {!isEmpleado && selectedLocation !== 'Todas' && ` en ${selectedLocation}`}
           </p>
         ) : (
           <div className="alert-list">
@@ -243,7 +262,7 @@ const Alerts = () => {
         {filteredOrders.length === 0 ? (
           <p className="empty-message">
             ✅ No hay pedidos pendientes para los próximos 7 días
-            {selectedLocation !== 'Todas' && ` en ${selectedLocation}`}
+            {!isEmpleado && selectedLocation !== 'Todas' && ` en ${selectedLocation}`}
           </p>
         ) : (
           <div className="alert-list">

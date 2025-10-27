@@ -6,7 +6,7 @@ import {
   createInventoryMovement,  
   getInventoryMovements,    
   updateInventoryItem, 
-  deleteInventoryItem, // ✅ Sin restore
+  deleteInventoryItem,
   getProducts,
   getLocations,
   getProviders
@@ -30,6 +30,17 @@ const Inventory = () => {
   const [editing, setEditing] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  // 🔒 Obtener usuario autenticado
+  const usuario = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('usuario') || '{}');
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const isEmpleado = usuario.id_rol === 3;
+
   useEffect(() => {
     loadData();
   }, []);
@@ -38,7 +49,7 @@ const Inventory = () => {
     try {
       setLoading(true);
       const [invData, movData, prodData, locData, provData] = await Promise.all([
-        getInventory(), // ✅ Sin parámetro showDeleted
+        getInventory(),
         getInventoryMovements(),
         getProducts(),
         getLocations(),
@@ -97,7 +108,7 @@ const Inventory = () => {
           'Entrada': 'success',
           'Salida': 'danger',
           'Ajuste': 'warning',
-          'Eliminación': 'default' // ✅ Nuevo tipo
+          'Eliminación': 'default'
         };
         return <span className={`status-badge status-badge--${colors[v] || 'default'}`}>{v}</span>;
       }
@@ -197,16 +208,19 @@ const Inventory = () => {
             leftIcon={<span>🔍</span>} 
           />
           
-          <Select 
-            id="sede" 
-            label="Sede" 
-            value={selectedSede} 
-            onChange={(e) => setSelectedSede(e.target.value)} 
-            options={[
-              { label: 'Todas', value: 'Todas' },
-              ...locations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede }))
-            ]} 
-          />
+          {/* 🔒 Ocultar selector de sedes si es empleado (ya viene filtrado del backend) */}
+          {!isEmpleado && (
+            <Select 
+              id="sede" 
+              label="Sede" 
+              value={selectedSede} 
+              onChange={(e) => setSelectedSede(e.target.value)} 
+              options={[
+                { label: 'Todas', value: 'Todas' },
+                ...locations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede }))
+              ]} 
+            />
+          )}
           
           {view === 'stock' ? (
             <Select 
@@ -231,7 +245,7 @@ const Inventory = () => {
                 { label: 'Entrada', value: 'Entrada' },
                 { label: 'Salida', value: 'Salida' },
                 { label: 'Ajuste', value: 'Ajuste' },
-                { label: 'Eliminación', value: 'Eliminación' } // ✅ Nueva opción
+                { label: 'Eliminación', value: 'Eliminación' }
               ]} 
             />
           )}
@@ -275,6 +289,7 @@ const Inventory = () => {
           products={products}
           locations={locations}
           providers={providers.filter(p => p.estado === 'Activo')}
+          currentUser={usuario} // 🔒 Pasar usuario para que InventoryForm oculte selector de sedes
         />
       </Modal>
     </div>

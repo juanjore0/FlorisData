@@ -20,11 +20,23 @@ const Sales = () => {
   const [locations, setLocations] = useState([]);
   
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedSede, setSelectedSede] = useState('Todas'); // 🔒 Nuevo estado para filtro de sede
   const [selectedEstado, setSelectedEstado] = useState('Todos');
   const [showModal, setShowModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [selectedSale, setSelectedSale] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  // 🔒 Obtener datos del usuario autenticado
+  const usuario = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('usuario') || '{}');
+    } catch {
+      return {};
+    }
+  }, []);
+
+  const isEmpleado = usuario.id_rol === 3;
 
   useEffect(() => {
     loadData();
@@ -52,6 +64,7 @@ const Sales = () => {
     }
   };
 
+  // 🔒 Filtrado mejorado con sede
   const filteredSales = useMemo(() => {
     return sales.filter((s) => {
       const bySearch = (
@@ -59,14 +72,17 @@ const Sales = () => {
         s.cliente?.toLowerCase().includes(searchTerm.toLowerCase())
       );
       const byEstado = selectedEstado === 'Todos' || s.estado === selectedEstado;
-      return bySearch && byEstado;
+      const bySede = selectedSede === 'Todas' || s.nombre_sede === selectedSede;
+      
+      return bySearch && byEstado && bySede;
     });
-  }, [sales, searchTerm, selectedEstado]);
+  }, [sales, searchTerm, selectedEstado, selectedSede]);
 
   const columns = [
     { key: 'id_venta', title: 'ID Venta' },
     { key: 'cliente', title: 'Cliente', render: (v) => v || 'Sin cliente' },
     { key: 'vendedor', title: 'Vendedor' },
+    { key: 'nombre_sede', title: 'Sede' }, // 🔒 Nueva columna para mostrar la sede
     { key: 'items_count', title: 'Items' },
     { 
       key: 'total', 
@@ -91,7 +107,6 @@ const Sales = () => {
       render: (v) => {
         if (!v) return '-';
         
-        // ✅ Formato manual sin conversión de zona horaria
         const [fecha, hora] = String(v).split(' ');
         if (!fecha || !hora) return v;
         
@@ -126,14 +141,13 @@ const Sales = () => {
     }
   };
 
-  // ✅ ACTUALIZADO: Ya no pide la sede, el backend la obtiene
   const handleCancelSale = async (saleId) => {
     if (!window.confirm('¿Está seguro de cancelar esta venta? Los productos se devolverán al inventario.')) {
       return;
     }
 
     try {
-      await cancelSale(saleId, { id_usuario: 1 });
+      await cancelSale(saleId);
       await loadData();
       setShowDetailsModal(false);
       alert('Venta cancelada exitosamente');
@@ -172,6 +186,20 @@ const Sales = () => {
             onChange={(e) => setSearchTerm(e.target.value)} 
             leftIcon={<span>🔍</span>} 
           />
+          
+          {/* 🔒 Filtro de sede solo visible para Admin/Gerente */}
+          {!isEmpleado && (
+            <Select 
+              id="sede" 
+              label="Sede" 
+              value={selectedSede} 
+              onChange={(e) => setSelectedSede(e.target.value)} 
+              options={[
+                { label: 'Todas las sedes', value: 'Todas' },
+                ...locations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede }))
+              ]} 
+            />
+          )}
           
           <Select 
             id="estado" 
@@ -218,6 +246,7 @@ const Sales = () => {
           customers={customers}
           products={products}
           locations={locations}
+          currentUser={usuario}
         />
       </Modal>
 
