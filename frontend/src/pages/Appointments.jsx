@@ -35,6 +35,11 @@ const Appointments = () => {
 
   const isEmpleado = usuario.id_rol === 3;
 
+  // ✅ Filtrar solo sedes activas
+  const activeLocations = useMemo(() => {
+    return locations.filter(location => location.estado === 'Activo');
+  }, [locations]);
+
   useEffect(() => {
     loadData();
   }, []);
@@ -157,7 +162,6 @@ const Appointments = () => {
     }
   };
 
-  // ✅ ACTUALIZADO: Ya no pasa id_usuario
   const handleCancelAppointment = async (appointmentId) => {
     const motivo = prompt('¿Motivo de cancelación?');
     if (motivo === null) return;
@@ -192,7 +196,6 @@ const Appointments = () => {
       </div>
 
       <Card padding="medium" shadow="small" className="appointments-controls">
-        {/* 🔒 Grid dinámico: 4 columnas para admin, 3 para empleado */}
         <div 
           className="controls-grid" 
           style={{ 
@@ -217,7 +220,7 @@ const Appointments = () => {
               onChange={(e) => setSelectedLocation(e.target.value)} 
               options={[
                 { label: 'Todas las Sedes', value: 'Todos' },
-                ...(locations || []).map(l => ({
+                ...activeLocations.map(l => ({ // ✅ Usa activeLocations
                   label: l.nombre_sede,
                   value: l.nombre_sede
                 }))
@@ -288,8 +291,8 @@ const Appointments = () => {
           onCancel={() => { setShowModal(false); setEditing(null); }}
           mode={editing ? 'edit' : 'create'}
           customers={customers}
-          locations={locations}
-          currentUser={usuario} // 🔒 Pasar usuario para control de acceso
+          locations={activeLocations} // ✅ Pasa activeLocations
+          currentUser={usuario}
         />
       </Modal>
     </div>

@@ -47,7 +47,7 @@ const Dashboard = () => {
         .map(product => ({
           id: product.id_producto,
           name: product.nombre_producto,
-          category: product.categoria || 'Sin categoría',
+          category: product.category || 'Sin categoría',
           price: product.precio,
           created_at: product.fecha_creacion
         }));

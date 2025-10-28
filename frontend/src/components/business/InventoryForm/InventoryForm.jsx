@@ -20,10 +20,14 @@ const InventoryForm = ({
   products = [],
   locations = [],
   providers = [],
-  currentUser = {}, // 🔒 Nuevo prop para el usuario autenticado
+  currentUser = {},
 }) => {
-  // 🔒 Detectar si es empleado
   const isEmpleado = currentUser?.id_rol === 3;
+  
+  // ✅ Filtrar solo sedes activas
+  const activeLocations = useMemo(() => {
+    return locations.filter(location => location.estado === 'Activo');
+  }, [locations]);
   
   const [values, setValues] = useState({
     id_producto: initialValues.id_producto ?? '',
@@ -38,7 +42,6 @@ const InventoryForm = ({
   
   const [errors, setErrors] = useState({});
 
-  // 🔒 Si es empleado, asignar automáticamente su sede
   useEffect(() => {
     if (isEmpleado && currentUser.id_sede) {
       setValues(prev => ({ ...prev, id_sede: currentUser.id_sede }));
@@ -87,7 +90,6 @@ const InventoryForm = ({
       stock_minimo: Number(values.stock_minimo),
       estado: values.estado,
       motivo: values.motivo || (mode === 'edit' ? 'Edición manual de inventario' : ''),
-      // ❌ Ya no enviar id_usuario, el backend lo obtiene del header
     };
     
     if (mode === 'create') {
@@ -116,7 +118,6 @@ const InventoryForm = ({
           />
         </FormGroup>
         <FormGroup>
-          {/* 🔒 Ocultar selector de sede para empleados */}
           {!isEmpleado ? (
             <Select
               id="inv-location"
@@ -125,7 +126,7 @@ const InventoryForm = ({
               onChange={handleChange('id_sede')}
               options={[
                 { label: 'Seleccionar…', value: '' },
-                ...locations.map(l => ({ label: l.nombre_sede, value: l.id_sede }))
+                ...activeLocations.map(l => ({ label: l.nombre_sede, value: l.id_sede })) // ✅ Usa activeLocations
               ]}
               error={errors.id_sede}
               required
@@ -135,7 +136,7 @@ const InventoryForm = ({
             <Input
               id="inv-location-display"
               label="Sede"
-              value={locations.find(l => l.id_sede === values.id_sede)?.nombre_sede || 'Cargando...'}
+              value={activeLocations.find(l => l.id_sede === values.id_sede)?.nombre_sede || 'Cargando...'} // ✅ Usa activeLocations
               disabled
               readOnly
             />
@@ -143,7 +144,6 @@ const InventoryForm = ({
         </FormGroup>
       </FormRow>
 
-      {/* ✅ Tipo de movimiento solo en modo create */}
       {mode === 'create' && (
         <FormRow columns={1}>
           <FormGroup>
@@ -164,7 +164,6 @@ const InventoryForm = ({
         </FormRow>
       )}
 
-      {/* ✅ Proveedor editable en ambos modos */}
       <FormRow columns={1}>
         <FormGroup>
           <Select

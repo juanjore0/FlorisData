@@ -4,7 +4,6 @@ import ProductForm from '@/components/business/ProductForm';
 import { getProducts, createProduct, updateProduct, deleteProduct, getCategories } from '@/api';
 import '../styles/Products.css';
 
-
 const Products = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -14,13 +13,11 @@ const Products = () => {
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
 
-
   // 🔹 Cargar productos y categorías al montar
   useEffect(() => {
     loadProducts();
     loadCategories();
   }, []);
-
 
   const loadProducts = async () => {
     try {
@@ -35,16 +32,16 @@ const Products = () => {
     }
   };
 
-
   const loadCategories = async () => {
     try {
       const data = await getCategories();
-      setCategories(['Todas', ...data.map((c) => c.nombre_categoria)]);
+      // ✅ Filtrar solo categorías activas
+      const activeCategories = data.filter(c => c.estado === 'Activo');
+      setCategories(['Todas', ...activeCategories.map((c) => c.nombre_categoria)]);
     } catch (error) {
       console.error('Error cargando categorías:', error);
     }
   };
-
 
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
@@ -53,7 +50,6 @@ const Products = () => {
       return matchesSearch && matchesCategory;
     });
   }, [products, searchTerm, selectedCategory]);
-
 
   const onCreate = async (payload) => {
     try {
@@ -67,12 +63,10 @@ const Products = () => {
     }
   };
 
-
   const onEdit = (item) => {
     setEditing(item);
     setShowModal(true);
   };
-
 
   const onSaveEdit = async (payload) => {
     try {
@@ -87,7 +81,6 @@ const Products = () => {
     }
   };
 
-
   const handleDelete = async (id_producto) => {
     if (window.confirm('¿Estás seguro de que deseas eliminar este producto?')) {
       try {
@@ -101,7 +94,6 @@ const Products = () => {
     }
   };
 
-
   if (loading) {
     return (
       <div className="products-page">
@@ -112,7 +104,6 @@ const Products = () => {
     );
   }
 
-
   return (
     <div className="products-page">
       <div className="products-header">
@@ -121,7 +112,6 @@ const Products = () => {
           Nuevo Producto
         </Button>
       </div>
-
 
       <div className="products-filters">
         <Input
@@ -140,7 +130,6 @@ const Products = () => {
           options={categories.map((c) => ({ label: c, value: c }))}
         />
       </div>
-
 
       <div className="product-grid">
         {filteredProducts.map((p) => (
@@ -165,7 +154,6 @@ const Products = () => {
               </div>
             </div>
 
-
             <div className="product-card__body">
               <div className="product-card__header-row">
                 <h3 className="product-card__title">{p.nombre_producto}</h3>
@@ -182,7 +170,6 @@ const Products = () => {
               )}
             </div>
 
-
             <div className="product-card__actions">
               <Button size="small" variant="secondary" onClick={() => onEdit(p)}>Editar</Button>
               <Button size="small" variant="danger" onClick={() => handleDelete(p.id_producto)}>Eliminar</Button>
@@ -191,13 +178,11 @@ const Products = () => {
         ))}
       </div>
 
-
       {filteredProducts.length === 0 && !loading && (
         <div className="no-results">
           <p>😔 No se encontraron productos</p>
         </div>
       )}
-
 
       <Modal
         isOpen={showModal}

@@ -42,6 +42,11 @@ const Orders = () => {
 
   const isEmpleado = usuario.id_rol === 3;
 
+  // ✅ Filtrar solo sedes activas
+  const activeLocations = useMemo(() => {
+    return locations.filter(location => location.estado === 'Activo');
+  }, [locations]);
+
   useEffect(() => {
     loadData();
   }, []);
@@ -89,7 +94,9 @@ const Orders = () => {
     { 
       key: 'fecha_entrega', 
       title: 'Fecha Entrega', 
-      render: (v) => {
+      render: (v, row) => {
+        if (row.estado === 'Completado' || row.estado === 'Cancelado') return '-';
+
         if (!v) return '-';
         
         const [year, month, day] = v.split('-');
@@ -99,7 +106,9 @@ const Orders = () => {
     { 
       key: 'dias_para_entrega', 
       title: 'Días Restantes',
-      render: (v) => {
+      render: (v, row) => {
+        if (row.estado === 'Completado' || row.estado === 'Cancelado') return '-';
+
         if (v < 0) return <span style={{ color: '#ef4444' }}>Atrasado ({Math.abs(v)} días)</span>;
         if (v === 0) return <span style={{ color: '#f59e0b' }}>Hoy</span>;
         if (v === 1) return <span style={{ color: '#f59e0b' }}>Mañana</span>;
@@ -173,7 +182,6 @@ const Orders = () => {
     }
   };
 
-  // ✅ ACTUALIZADO: Ya no pasa id_usuario
   const handleCompleteOrder = async (orderId) => {
     if (!window.confirm('¿Marcar pedido como completado? Esto descontará los productos del inventario de la sede registrada.')) {
       return;
@@ -230,7 +238,6 @@ const Orders = () => {
       </div>
 
       <Card padding="medium" shadow="small" className="orders-controls">
-        {/* 🔒 Grid dinámico: 3 columnas para admin, 2 para empleado */}
         <div 
           className="controls-grid" 
           style={{ 
@@ -255,7 +262,7 @@ const Orders = () => {
               onChange={(e) => setSelectedSede(e.target.value)} 
               options={[
                 { label: 'Todas las sedes', value: 'Todas' },
-                ...locations.map(l => ({
+                ...activeLocations.map(l => ({ // ✅ Usa activeLocations
                   label: l.nombre_sede,
                   value: l.nombre_sede
                 }))
@@ -319,8 +326,8 @@ const Orders = () => {
           mode={editing ? 'edit' : 'create'}
           customers={customers}
           products={products}
-          locations={locations}
-          currentUser={usuario} // 🔒 Pasar usuario para control de acceso
+          locations={activeLocations} // ✅ Pasa activeLocations
+          currentUser={usuario}
         />
       </Modal>
 

@@ -31,6 +31,11 @@ const Alerts = () => {
 
   const isEmpleado = usuario.id_rol === 3;
 
+  // ✅ Filtrar solo sedes activas
+  const activeLocations = useMemo(() => {
+    return locations.filter(location => location.estado === 'Activo');
+  }, [locations]);
+
   useEffect(() => {
     loadAlerts();
   }, []);
@@ -120,7 +125,7 @@ const Alerts = () => {
               onChange={(e) => setSelectedLocation(e.target.value)}
               options={[
                 { label: 'Todas las Sedes', value: 'Todas' },
-                ...(locations || []).map(l => ({
+                ...activeLocations.map(l => ({ // ✅ Usa activeLocations
                   label: l.nombre_sede,
                   value: l.nombre_sede
                 }))

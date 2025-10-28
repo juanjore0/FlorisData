@@ -25,6 +25,7 @@ const Inventory = () => {
   const [selectedSede, setSelectedSede] = useState('Todas');
   const [selectedEstado, setSelectedEstado] = useState('Todos');
   const [selectedMovementType, setSelectedMovementType] = useState('Todos');
+  const [selectedProvider, setSelectedProvider] = useState('Todos'); // ✅ Nuevo estado
 
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -40,6 +41,16 @@ const Inventory = () => {
   }, []);
 
   const isEmpleado = usuario.id_rol === 3;
+
+  // ✅ Filtrar solo sedes activas
+  const activeLocations = useMemo(() => {
+    return locations.filter(location => location.estado === 'Activo');
+  }, [locations]);
+
+  // ✅ Filtrar solo proveedores activos
+  const activeProviders = useMemo(() => {
+    return providers.filter(provider => provider.estado === 'Activo');
+  }, [providers]);
 
   useEffect(() => {
     loadData();
@@ -74,18 +85,20 @@ const Inventory = () => {
       const byName = i.nombre_producto?.toLowerCase().includes(searchTerm.toLowerCase());
       const bySede = selectedSede === 'Todas' || i.nombre_sede === selectedSede;
       const byEstado = selectedEstado === 'Todos' || i.estado === selectedEstado;
-      return byName && bySede && byEstado;
+      const byProvider = selectedProvider === 'Todos' || i.proveedor === selectedProvider || (!i.proveedor && selectedProvider === 'Sin proveedor'); // ✅ Agregado
+      return byName && bySede && byEstado && byProvider;
     });
-  }, [inventory, searchTerm, selectedSede, selectedEstado]);
+  }, [inventory, searchTerm, selectedSede, selectedEstado, selectedProvider]);
 
   const filteredMovements = useMemo(() => {
     return movements.filter((m) => {
       const byName = m.nombre_producto?.toLowerCase().includes(searchTerm.toLowerCase());
       const bySede = selectedSede === 'Todas' || m.nombre_sede === selectedSede;
       const byType = selectedMovementType === 'Todos' || m.tipo_movimiento === selectedMovementType;
-      return byName && bySede && byType;
+      const byProvider = selectedProvider === 'Todos' || m.proveedor === selectedProvider || (!m.proveedor && selectedProvider === 'Sin proveedor'); // ✅ Agregado
+      return byName && bySede && byType && byProvider;
     });
-  }, [movements, searchTerm, selectedSede, selectedMovementType]);
+  }, [movements, searchTerm, selectedSede, selectedMovementType, selectedProvider]);
 
   const inventoryColumns = [
     { key: 'nombre_producto', title: 'Producto' },
@@ -198,7 +211,15 @@ const Inventory = () => {
       </div>
 
       <Card padding="medium" shadow="small" className="inventory-controls">
-        <div className="controls-grid">
+        {/* ✅ Grid dinámico según el rol y la vista */}
+        <div 
+          className="controls-grid" 
+          style={{ 
+            gridTemplateColumns: isEmpleado 
+              ? 'repeat(3, 1fr)'  // Empleado: 3 columnas (Buscar, Estado/TipoMov, Proveedor)
+              : 'repeat(4, 1fr)'  // Admin/Gerente: 4 columnas (Buscar, Sede, Estado/TipoMov, Proveedor)
+          }}
+        >
           <Input 
             id="search" 
             label="Buscar" 
@@ -208,7 +229,7 @@ const Inventory = () => {
             leftIcon={<span>🔍</span>} 
           />
           
-          {/* 🔒 Ocultar selector de sedes si es empleado (ya viene filtrado del backend) */}
+          {/* 🔒 Ocultar selector de sedes si es empleado */}
           {!isEmpleado && (
             <Select 
               id="sede" 
@@ -217,7 +238,7 @@ const Inventory = () => {
               onChange={(e) => setSelectedSede(e.target.value)} 
               options={[
                 { label: 'Todas', value: 'Todas' },
-                ...locations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede }))
+                ...activeLocations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede }))
               ]} 
             />
           )}
@@ -249,6 +270,22 @@ const Inventory = () => {
               ]} 
             />
           )}
+
+          {/* ✅ Nuevo filtro de proveedores */}
+          <Select 
+            id="provider" 
+            label="Proveedor" 
+            value={selectedProvider} 
+            onChange={(e) => setSelectedProvider(e.target.value)} 
+            options={[
+              { label: 'Todos', value: 'Todos' },
+              { label: 'Sin proveedor', value: 'Sin proveedor' },
+              ...activeProviders.map(p => ({ 
+                label: p.nombre_completo, 
+                value: p.nombre_completo 
+              }))
+            ]} 
+          />
         </div>
       </Card>
 
@@ -287,9 +324,9 @@ const Inventory = () => {
           onCancel={() => { setShowModal(false); setEditing(null); }}
           mode={editing ? 'edit' : 'create'}
           products={products}
-          locations={locations}
-          providers={providers.filter(p => p.estado === 'Activo')}
-          currentUser={usuario} // 🔒 Pasar usuario para que InventoryForm oculte selector de sedes
+          locations={activeLocations}
+          providers={activeProviders} // ✅ Usa activeProviders
+          currentUser={usuario}
         />
       </Modal>
     </div>

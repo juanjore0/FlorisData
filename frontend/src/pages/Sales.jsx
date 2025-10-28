@@ -20,7 +20,7 @@ const Sales = () => {
   const [locations, setLocations] = useState([]);
   
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedSede, setSelectedSede] = useState('Todas'); // 🔒 Nuevo estado para filtro de sede
+  const [selectedSede, setSelectedSede] = useState('Todas');
   const [selectedEstado, setSelectedEstado] = useState('Todos');
   const [showModal, setShowModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -37,6 +37,11 @@ const Sales = () => {
   }, []);
 
   const isEmpleado = usuario.id_rol === 3;
+
+  // ✅ Filtrar solo sedes activas
+  const activeLocations = useMemo(() => {
+    return locations.filter(location => location.estado === 'Activo');
+  }, [locations]);
 
   useEffect(() => {
     loadData();
@@ -82,7 +87,7 @@ const Sales = () => {
     { key: 'id_venta', title: 'ID Venta' },
     { key: 'cliente', title: 'Cliente', render: (v) => v || 'Sin cliente' },
     { key: 'vendedor', title: 'Vendedor' },
-    { key: 'nombre_sede', title: 'Sede' }, // 🔒 Nueva columna para mostrar la sede
+    { key: 'nombre_sede', title: 'Sede' },
     { key: 'items_count', title: 'Items' },
     { 
       key: 'total', 
@@ -196,7 +201,7 @@ const Sales = () => {
               onChange={(e) => setSelectedSede(e.target.value)} 
               options={[
                 { label: 'Todas las sedes', value: 'Todas' },
-                ...locations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede }))
+                ...activeLocations.map(l => ({ label: l.nombre_sede, value: l.nombre_sede })) // ✅ Usa activeLocations
               ]} 
             />
           )}
@@ -245,7 +250,7 @@ const Sales = () => {
           onCancel={() => setShowModal(false)}
           customers={customers}
           products={products}
-          locations={locations}
+          locations={activeLocations} // ✅ Pasa activeLocations
           currentUser={usuario}
         />
       </Modal>
