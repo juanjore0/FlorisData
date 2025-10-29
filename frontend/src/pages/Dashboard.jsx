@@ -121,14 +121,7 @@ const Dashboard = () => {
           color="yellow"
         />
 
-        {/* 3. Productos */}
-        <MetricCard
-          title="Productos"
-          value={stats?.productos_total || 0}
-          icon={<span>🌸</span>}
-          color="blue"
-        />
-
+    
         {/* 4. Clientes */}
         <MetricCard
           title="Clientes Activos"

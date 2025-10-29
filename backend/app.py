@@ -5,6 +5,18 @@ import os
 import uuid
 from datetime import datetime, date, timezone, timedelta
 from functools import wraps
+from werkzeug.security import generate_password_hash, check_password_hash
+
+# ========== IMPORTS PARA EXPORTACIÓN ==========
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter, A4
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from openpyxl import Workbook
+from openpyxl.styles import Font, Alignment, PatternFill
+import io
+from flask import send_file
 
 app = Flask(__name__)
 CORS(app, origins=["http://localhost:5173"])
@@ -115,6 +127,8 @@ def apply_sede_filter(user, base_query, table_alias=''):
         return f"{base_query} AND {prefix}id_sede = {user['id_sede']}"
     return base_query  # Admin y Gerente ven todo
 
+from werkzeug.security import generate_password_hash, check_password_hash
+
 # ========== LOGIN ==========
 
 @app.route('/api/login', methods=['POST'])
@@ -143,7 +157,8 @@ def login():
         if not user:
             return jsonify({'error': 'Usuario no encontrado o inactivo'}), 401
         
-        if contrasena != user['contrasena']:
+        # ✅ VERIFICAR HASH EN LUGAR DE COMPARACIÓN DIRECTA
+        if not check_password_hash(user['contrasena'], contrasena):
             return jsonify({'error': 'Credenciales inválidas'}), 401
         
         return jsonify({
@@ -153,6 +168,7 @@ def login():
     except Exception as e:
         print(f"Error en login: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 # ========== USER DATA ==========
 
@@ -179,6 +195,7 @@ def get_user(user_id):
     except Exception as e:
         print(f"Error obteniendo datos de usuario: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 # ========== USUARIOS CRUD ==========
 
@@ -224,6 +241,7 @@ def get_users():
         print(f"Error obteniendo usuarios: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
+
 @app.route('/api/users', methods=['POST'])
 def create_user():
     try:
@@ -254,10 +272,13 @@ def create_user():
             conn.close()
             return jsonify({'error': 'El correo ya está registrado'}), 400
         
+        # ✅ HASHEAR LA CONTRASEÑA ANTES DE GUARDAR
+        contrasena_hash = generate_password_hash(contrasena)
+        
         cursor.execute("""
             INSERT INTO usuarios (nombre_usuario, contrasena, nombre_completo, correo, id_rol, id_sede, estado)
             VALUES (%s, %s, %s, %s, %s, %s, %s)
-        """, (nombre_usuario, contrasena, nombre_completo, correo, id_rol, id_sede, estado))
+        """, (nombre_usuario, contrasena_hash, nombre_completo, correo, id_rol, id_sede, estado))
         
         id_usuario = cursor.lastrowid
         conn.commit()
@@ -272,6 +293,7 @@ def create_user():
     except Exception as e:
         print(f"Error creando usuario: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 @app.route('/api/users/<int:user_id>', methods=['PUT'])
 def update_user(user_id):
@@ -295,14 +317,15 @@ def update_user(user_id):
         id_sede = data.get('id_sede', user['id_sede'])
         estado = data.get('estado', user['estado'])
         
+        # ✅ Si se envía nueva contraseña, hashearla
         if 'contrasena' in data and data['contrasena']:
-            contrasena = data['contrasena']
+            contrasena_hash = generate_password_hash(data['contrasena'])
             cursor.execute("""
                 UPDATE usuarios
                 SET nombre_usuario = %s, contrasena = %s, nombre_completo = %s, correo = %s,
                     id_rol = %s, id_sede = %s, estado = %s
                 WHERE id_usuario = %s
-            """, (nombre_usuario, contrasena, nombre_completo, correo, id_rol, id_sede, estado, user_id))
+            """, (nombre_usuario, contrasena_hash, nombre_completo, correo, id_rol, id_sede, estado, user_id))
         else:
             cursor.execute("""
                 UPDATE usuarios
@@ -322,6 +345,7 @@ def update_user(user_id):
     except Exception as e:
         print(f"Error actualizando usuario: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 @app.route('/api/users/<int:user_id>', methods=['DELETE'])
 def delete_user(user_id):
@@ -368,11 +392,16 @@ def get_roles():
 
 @app.route('/api/products', methods=['GET'])
 def get_products():
+    """Obtener todos los productos con precio de compra y margen"""
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         query = """
-            SELECT p.*, c.nombre_categoria as category
+            SELECT 
+                p.*,
+                c.nombre_categoria as category,
+                p.precio_compra,
+                p.margen_ganancia
             FROM productos p
             JOIN categorias c ON p.id_categoria = c.id_categoria
             ORDER BY p.id_producto ASC
@@ -386,19 +415,26 @@ def get_products():
         print(f"Error obteniendo productos: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
+
 @app.route('/api/products', methods=['POST'])
 def create_product():
+    """Crear nuevo producto con precio de compra"""
     try:
         data = request.get_json()
         nombre_producto = data.get('productname') or data.get('nombre_producto')
         descripcion = data.get('description') or data.get('descripcion', '')
         precio = data.get('price') or data.get('precio')
+        precio_compra = data.get('precio_compra', 0)  # ✅ Nuevo
         categoria = data.get('category') or data.get('categoria')
         estado = data.get('state') or data.get('status') or data.get('estado', 'Disponible')
         url_imagen = data.get('imageUrl') or data.get('imageurl') or data.get('url_imagen', '')
         
         if not all([nombre_producto, precio, categoria]):
             return jsonify({'error': 'Nombre, precio y categoría son requeridos'}), 400
+        
+        # ✅ Validar que precio de venta sea mayor que precio de compra
+        if float(precio_compra) > 0 and float(precio_compra) >= float(precio):
+            return jsonify({'error': 'El precio de venta debe ser mayor al precio de compra'}), 400
         
         if estado not in ['Disponible', 'No_Disponible']:
             estado = 'Disponible'
@@ -415,13 +451,14 @@ def create_product():
             return jsonify({'error': 'Categoría no válida'}), 400
         
         query = """
-            INSERT INTO productos (nombre_producto, descripcion, precio, id_categoria, estado, url_imagen)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO productos (nombre_producto, descripcion, precio, precio_compra, id_categoria, estado, url_imagen)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
         """
         cursor.execute(query, (
             nombre_producto,
             descripcion,
             float(precio),
+            float(precio_compra),  # ✅ Nuevo
             categoria_obj['id_categoria'],
             estado,
             url_imagen
@@ -441,8 +478,10 @@ def create_product():
         print(f"Error creando producto: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
 
+
 @app.route('/api/products/<int:product_id>', methods=['PUT'])
 def update_product(product_id):
+    """Actualizar producto con precio de compra"""
     try:
         data = request.get_json()
         conn = get_db_connection()
@@ -455,6 +494,16 @@ def update_product(product_id):
             cursor.close()
             conn.close()
             return jsonify({'error': 'Producto no encontrado'}), 404
+        
+        # Obtener precio_compra
+        precio_compra = float(data.get('precio_compra', product.get('precio_compra', 0)))  # ✅ Nuevo
+        precio = float(data.get('price') or data.get('precio', product['precio']))
+        
+        # ✅ Validar que precio de venta sea mayor que precio de compra
+        if precio_compra > 0 and precio_compra >= precio:
+            cursor.close()
+            conn.close()
+            return jsonify({'error': 'El precio de venta debe ser mayor al precio de compra'}), 400
         
         categoria_id = product['id_categoria']
         categoria = data.get('category') or data.get('categoria')
@@ -471,13 +520,14 @@ def update_product(product_id):
         
         query = """
             UPDATE productos
-            SET nombre_producto = %s, descripcion = %s, precio = %s, id_categoria = %s, estado = %s, url_imagen = %s
+            SET nombre_producto = %s, descripcion = %s, precio = %s, precio_compra = %s, id_categoria = %s, estado = %s, url_imagen = %s
             WHERE id_producto = %s
         """
         cursor.execute(query, (
             data.get('productname') or data.get('nombre_producto', product['nombre_producto']),
             data.get('description') or data.get('descripcion', product['descripcion']),
-            float(data.get('price') or data.get('precio', product['precio'])),
+            precio,
+            precio_compra,  # ✅ Nuevo
             categoria_id,
             estado,
             data.get('imageUrl') or data.get('imageurl') or data.get('url_imagen', product['url_imagen']),
@@ -495,6 +545,7 @@ def update_product(product_id):
     except Exception as e:
         print(f"Error actualizando producto: {e}")
         return jsonify({'error': 'Error interno del servidor'}), 500
+
 
 @app.route('/api/products/<int:product_id>', methods=['DELETE'])
 def delete_product(product_id):
@@ -2637,7 +2688,7 @@ def get_sales_by_month():
 
 @app.route('/api/analytics/top-products', methods=['GET'])
 def get_top_products():
-    """Top 10 productos más vendidos"""
+    """Top productos más vendidos con análisis de costos"""
     user = get_current_user()
     if not user:
         return jsonify({'error': 'No autenticado'}), 401
@@ -2646,39 +2697,33 @@ def get_top_products():
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         
-        query = """
+        sede_filter = f"WHERE v.id_sede = {user['id_sede']}" if user['id_rol'] == 3 else ""
+        
+        query = f"""
             SELECT 
                 p.nombre_producto,
                 SUM(dv.cantidad) as cantidad_vendida,
-                SUM(dv.cantidad * dv.precio_unitario) as ingresos_generados
+                SUM(dv.subtotal) as ingresos_generados,
+                p.precio_compra,
+                p.precio as precio_venta,
+                SUM(dv.cantidad * (p.precio - COALESCE(p.precio_compra, 0))) as ganancia_total,
+                AVG(p.margen_ganancia) as margen_promedio
             FROM detalles_venta dv
             JOIN productos p ON dv.id_producto = p.id_producto
             JOIN ventas v ON dv.id_venta = v.id_venta
-            WHERE v.estado = 'Completada'
-        """
-        
-        # 🔒 Filtrar por sede si es empleado
-        if user['id_rol'] == 3:
-            query += f" AND v.id_sede = {user['id_sede']}"
-        
-        query += """
+            {sede_filter}
             GROUP BY p.id_producto, p.nombre_producto
-            ORDER BY cantidad_vendida DESC
+            ORDER BY ganancia_total DESC
             LIMIT 10
         """
         
         cursor.execute(query)
-        results = cursor.fetchall()
-        
-        # Convertir Decimal a float
-        for row in results:
-            if row['ingresos_generados']:
-                row['ingresos_generados'] = float(row['ingresos_generados'])
-        
+        top_products = cursor.fetchall()
         cursor.close()
         conn.close()
         
-        return jsonify(results)
+        return jsonify(top_products), 200
+        
     except Exception as e:
         print(f"Error obteniendo top productos: {e}")
         return jsonify({'error': str(e)}), 500
@@ -2852,7 +2897,7 @@ def get_analytics_summary():
         query_stock = """
             SELECT COUNT(*) as productos_bajo_stock
             FROM inventario
-            WHERE cantidad < stock_minimo
+            WHERE cantidad <= stock_minimo
                 AND estado = 'Activo'
         """
         
@@ -2935,7 +2980,7 @@ def get_dashboard_stats():
         query_stock = f"""
             SELECT COUNT(*) as cantidad
             FROM inventario
-            WHERE cantidad < stock_minimo
+            WHERE cantidad <= stock_minimo
                 AND estado = 'Activo'
                 {sede_filter}
         """
@@ -3302,6 +3347,549 @@ def delete_location(id_sede):
     except Exception as e:
         print(f"Error eliminando sede: {e}")
         return jsonify({'error': str(e)}), 500
+
+
+# ========== EXPORTACIÓN: PROVEEDORES ==========
+
+@app.route('/api/export/providers/pdf', methods=['GET'])
+def export_providers_pdf():
+    """Exportar proveedores a PDF"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM proveedores ORDER BY nombre_completo")
+        providers = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=letter)
+        elements = []
+        
+        styles = getSampleStyleSheet()
+        title = Paragraph("<b>Listado de Proveedores</b>", styles['Title'])
+        elements.append(title)
+        elements.append(Spacer(1, 20))
+        
+        data = [['ID', 'Nombre', 'Teléfono', 'Correo', 'Estado']]
+        for p in providers:
+            data.append([
+                str(p['id_proveedor']),
+                p['nombre_completo'][:30],
+                p['telefono'] or '-',
+                p['correo'] or '-',
+                p['estado']
+            ])
+        
+        table = Table(data, colWidths=[0.5*inch, 2.5*inch, 1.2*inch, 2*inch, 1*inch])
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 12),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ]))
+        
+        elements.append(table)
+        doc.build(elements)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/pdf', as_attachment=True,
+                        download_name=f'proveedores_{datetime.now().strftime("%Y%m%d")}.pdf')
+    except Exception as e:
+        print(f"Error exportando proveedores a PDF: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/export/providers/excel', methods=['GET'])
+def export_providers_excel():
+    """Exportar proveedores a Excel"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM proveedores ORDER BY nombre_completo")
+        providers = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Proveedores"
+        
+        headers = ['ID', 'Nombre', 'Teléfono', 'Correo', 'Dirección', 'Estado']
+        ws.append(headers)
+        
+        for cell in ws[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center")
+        
+        for p in providers:
+            ws.append([
+                p['id_proveedor'],
+                p['nombre_completo'],
+                p['telefono'] or '',
+                p['correo'] or '',
+                p['direccion'] or '',
+                p['estado']
+            ])
+        
+        for col in ['A', 'B', 'C', 'D', 'E', 'F']:
+            ws.column_dimensions[col].width = 20
+        
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        as_attachment=True, download_name=f'proveedores_{datetime.now().strftime("%Y%m%d")}.xlsx')
+    except Exception as e:
+        print(f"Error exportando proveedores a Excel: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+# ========== EXPORTACIÓN: PRODUCTOS ==========
+
+@app.route('/api/export/products/pdf', methods=['GET'])
+def export_products_pdf():
+    """Exportar productos a PDF con precio de compra y margen"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT 
+                p.id_producto,
+                p.nombre_producto,
+                c.nombre_categoria,
+                p.precio_compra,
+                p.precio as precio_venta,
+                p.margen_ganancia,
+                p.estado
+            FROM productos p 
+            LEFT JOIN categorias c ON p.id_categoria = c.id_categoria 
+            ORDER BY p.nombre_producto
+        """)
+        products = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=letter)
+        elements = []
+        
+        styles = getSampleStyleSheet()
+        title = Paragraph("<b>Listado de Productos con Análisis de Costos</b>", styles['Title'])
+        elements.append(title)
+        elements.append(Spacer(1, 20))
+        
+        # ✅ Tabla con precio_compra, precio_venta y margen
+        data = [['ID', 'Producto', 'Categoría', 'P. Compra', 'P. Venta', 'Margen %', 'Estado']]
+        for p in products:
+            data.append([
+                str(p['id_producto']),
+                p['nombre_producto'][:25],
+                (p['nombre_categoria'] or 'Sin cat')[:15],
+                f"${float(p['precio_compra'] or 0):.2f}",
+                f"${float(p['precio_venta']):.2f}",
+                f"{float(p['margen_ganancia'] or 0):.1f}%",
+                p['estado']
+            ])
+        
+        table = Table(data, colWidths=[0.4*inch, 2*inch, 1.2*inch, 0.9*inch, 0.9*inch, 0.8*inch, 1*inch])
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
+            ('FONTSIZE', (0, 1), (-1, -1), 8),
+        ]))
+        
+        elements.append(table)
+        doc.build(elements)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/pdf', as_attachment=True,
+                        download_name=f'productos_{datetime.now().strftime("%Y%m%d")}.pdf')
+    except Exception as e:
+        print(f"Error exportando productos a PDF: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/export/products/excel', methods=['GET'])
+def export_products_excel():
+    """Exportar productos a Excel con precio de compra y margen"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("""
+            SELECT 
+                p.id_producto,
+                p.nombre_producto,
+                c.nombre_categoria,
+                p.precio_compra,
+                p.precio as precio_venta,
+                p.margen_ganancia,
+                p.descripcion,
+                p.estado
+            FROM productos p 
+            LEFT JOIN categorias c ON p.id_categoria = c.id_categoria 
+            ORDER BY p.nombre_producto
+        """)
+        products = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Productos"
+        
+        # ✅ Headers actualizados
+        headers = ['ID', 'Producto', 'Categoría', 'Precio Compra', 'Precio Venta', 'Margen %', 'Ganancia $', 'Descripción', 'Estado']
+        ws.append(headers)
+        
+        # Estilos de encabezados
+        for cell in ws[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center")
+        
+        # ✅ Datos con precio_compra, precio_venta y margen
+        for p in products:
+            precio_compra = float(p['precio_compra'] or 0)
+            precio_venta = float(p['precio_venta'])
+            margen = float(p['margen_ganancia'] or 0)
+            ganancia = precio_venta - precio_compra
+            
+            ws.append([
+                p['id_producto'],
+                p['nombre_producto'],
+                p['nombre_categoria'] or 'Sin categoría',
+                precio_compra,
+                precio_venta,
+                margen,
+                ganancia,
+                p['descripcion'] or '',
+                p['estado']
+            ])
+        
+        # Ajustar anchos
+        ws.column_dimensions['A'].width = 8
+        ws.column_dimensions['B'].width = 30
+        ws.column_dimensions['C'].width = 20
+        ws.column_dimensions['D'].width = 15
+        ws.column_dimensions['E'].width = 15
+        ws.column_dimensions['F'].width = 12
+        ws.column_dimensions['G'].width = 15
+        ws.column_dimensions['H'].width = 40
+        ws.column_dimensions['I'].width = 12
+        
+        # ✅ Formato de moneda para columnas D, E y G
+        from openpyxl.styles import numbers
+        for row in range(2, len(products) + 2):
+            ws[f'D{row}'].number_format = '"$"#,##0.00'
+            ws[f'E{row}'].number_format = '"$"#,##0.00'
+            ws[f'F{row}'].number_format = '0.0"%"'
+            ws[f'G{row}'].number_format = '"$"#,##0.00'
+        
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        as_attachment=True, download_name=f'productos_{datetime.now().strftime("%Y%m%d")}.xlsx')
+    except Exception as e:
+        print(f"Error exportando productos a Excel: {e}")
+        return jsonify({'error': str(e)}), 500
+
+# ========== EXPORTACIÓN: INVENTARIO ==========
+
+@app.route('/api/export/inventory/pdf', methods=['GET'])
+def export_inventory_pdf():
+    """Exportar inventario a PDF"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        sede_filter = f"WHERE i.id_sede = {user['id_sede']}" if user['id_rol'] == 3 else ""
+        
+        cursor.execute(f"""
+            SELECT i.*, p.nombre_producto, s.nombre_sede, pr.nombre_completo as proveedor
+            FROM inventario i
+            JOIN productos p ON i.id_producto = p.id_producto
+            JOIN sedes s ON i.id_sede = s.id_sede
+            LEFT JOIN proveedores pr ON i.id_proveedor = pr.id_proveedor
+            {sede_filter}
+            ORDER BY p.nombre_producto
+        """)
+        inventory = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=A4)
+        elements = []
+        
+        styles = getSampleStyleSheet()
+        title = Paragraph("<b>Inventario de Productos</b>", styles['Title'])
+        elements.append(title)
+        elements.append(Spacer(1, 20))
+        
+        data = [['Producto', 'Sede', 'Proveedor', 'Cantidad', 'Stock Mín']]
+        for item in inventory:
+            data.append([
+                item['nombre_producto'][:25],
+                item['nombre_sede'][:15],
+                (item['proveedor'] or 'Sin proveedor')[:20],
+                str(item['cantidad']),
+                str(item['stock_minimo'])
+            ])
+        
+        table = Table(data, colWidths=[2*inch, 1.5*inch, 1.8*inch, 1*inch, 1*inch])
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ]))
+        
+        elements.append(table)
+        doc.build(elements)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/pdf', as_attachment=True,
+                        download_name=f'inventario_{datetime.now().strftime("%Y%m%d")}.pdf')
+    except Exception as e:
+        print(f"Error exportando inventario a PDF: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/export/inventory/excel', methods=['GET'])
+def export_inventory_excel():
+    """Exportar inventario a Excel"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        sede_filter = f"WHERE i.id_sede = {user['id_sede']}" if user['id_rol'] == 3 else ""
+        
+        cursor.execute(f"""
+            SELECT i.*, p.nombre_producto, s.nombre_sede, pr.nombre_completo as proveedor
+            FROM inventario i
+            JOIN productos p ON i.id_producto = p.id_producto
+            JOIN sedes s ON i.id_sede = s.id_sede
+            LEFT JOIN proveedores pr ON i.id_proveedor = pr.id_proveedor
+            {sede_filter}
+            ORDER BY p.nombre_producto
+        """)
+        inventory = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Inventario"
+        
+        headers = ['Producto', 'Sede', 'Proveedor', 'Cantidad', 'Stock Mínimo', 'Estado']
+        ws.append(headers)
+        
+        for cell in ws[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center")
+        
+        for item in inventory:
+            ws.append([
+                item['nombre_producto'],
+                item['nombre_sede'],
+                item['proveedor'] or 'Sin proveedor',
+                item['cantidad'],
+                item['stock_minimo'],
+                item['estado']
+            ])
+        
+        for col in ['A', 'B', 'C', 'D', 'E', 'F']:
+            ws.column_dimensions[col].width = 25
+        
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        as_attachment=True, download_name=f'inventario_{datetime.now().strftime("%Y%m%d")}.xlsx')
+    except Exception as e:
+        print(f"Error exportando inventario a Excel: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+# ========== EXPORTACIÓN: VENTAS ==========
+
+@app.route('/api/export/sales/pdf', methods=['GET'])
+def export_sales_pdf():
+    """Exportar ventas a PDF"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        sede_filter = f"WHERE v.id_sede = {user['id_sede']}" if user['id_rol'] == 3 else ""
+        
+        cursor.execute(f"""
+            SELECT v.*, COALESCE(c.nombre_completo, 'Sin cliente') as cliente, 
+                   s.nombre_sede, u.nombre_completo as vendedor
+            FROM ventas v
+            LEFT JOIN clientes c ON v.id_cliente = c.id_cliente
+            JOIN sedes s ON v.id_sede = s.id_sede
+            JOIN usuarios u ON v.id_usuario = u.id_usuario
+            {sede_filter}
+            ORDER BY v.fecha_venta DESC
+            LIMIT 100
+        """)
+        sales = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=A4)
+        elements = []
+        
+        styles = getSampleStyleSheet()
+        title = Paragraph("<b>Reporte de Ventas</b>", styles['Title'])
+        elements.append(title)
+        elements.append(Spacer(1, 20))
+        
+        data = [['ID', 'Cliente', 'Sede', 'Total', 'Método', 'Estado', 'Fecha']]
+        for sale in sales:
+            data.append([
+                str(sale['id_venta']),
+                sale['cliente'][:20],
+                sale['nombre_sede'][:12],
+                f"${float(sale['total']):.2f}",
+                sale['metodo_pago'],
+                sale['estado'],
+                sale['fecha_venta'].strftime('%d/%m/%Y')
+            ])
+        
+        table = Table(data, colWidths=[0.5*inch, 1.8*inch, 1.2*inch, 1*inch, 1*inch, 1*inch, 1*inch])
+        table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
+            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('FONTSIZE', (0, 0), (-1, 0), 9),
+            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
+            ('GRID', (0, 0), (-1, -1), 1, colors.black),
+        ]))
+        
+        elements.append(table)
+        doc.build(elements)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/pdf', as_attachment=True,
+                        download_name=f'ventas_{datetime.now().strftime("%Y%m%d")}.pdf')
+    except Exception as e:
+        print(f"Error exportando ventas a PDF: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/export/sales/excel', methods=['GET'])
+def export_sales_excel():
+    """Exportar ventas a Excel"""
+    user = get_current_user()
+    if not user:
+        return jsonify({'error': 'No autenticado'}), 401
+    
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        
+        sede_filter = f"WHERE v.id_sede = {user['id_sede']}" if user['id_rol'] == 3 else ""
+        
+        cursor.execute(f"""
+            SELECT v.*, COALESCE(c.nombre_completo, 'Sin cliente') as cliente, 
+                   s.nombre_sede, u.nombre_completo as vendedor
+            FROM ventas v
+            LEFT JOIN clientes c ON v.id_cliente = c.id_cliente
+            JOIN sedes s ON v.id_sede = s.id_sede
+            JOIN usuarios u ON v.id_usuario = u.id_usuario
+            {sede_filter}
+            ORDER BY v.fecha_venta DESC
+        """)
+        sales = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Ventas"
+        
+        headers = ['ID', 'Cliente', 'Sede', 'Vendedor', 'Total', 'Método Pago', 'Estado', 'Fecha']
+        ws.append(headers)
+        
+        for cell in ws[1]:
+            cell.font = Font(bold=True, color="FFFFFF")
+            cell.fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
+            cell.alignment = Alignment(horizontal="center")
+        
+        for sale in sales:
+            ws.append([
+                sale['id_venta'],
+                sale['cliente'],
+                sale['nombre_sede'],
+                sale['vendedor'],
+                float(sale['total']),
+                sale['metodo_pago'],
+                sale['estado'],
+                sale['fecha_venta'].strftime('%Y-%m-%d %H:%M:%S')
+            ])
+        
+        for col in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']:
+            ws.column_dimensions[col].width = 20
+        
+        buffer = io.BytesIO()
+        wb.save(buffer)
+        buffer.seek(0)
+        
+        return send_file(buffer, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                        as_attachment=True, download_name=f'ventas_{datetime.now().strftime("%Y%m%d")}.xlsx')
+    except Exception as e:
+        print(f"Error exportando ventas a Excel: {e}")
+        return jsonify({'error': str(e)}), 500
+
 
 
 if __name__ == '__main__':

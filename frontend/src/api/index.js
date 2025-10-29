@@ -687,5 +687,63 @@ export const deleteCategory = async (id) => {
 };
 
 
+// ========== EXPORTACIÓN DE REPORTES ==========
+
+const downloadFile = (response, filename) => {
+  const url = window.URL.createObjectURL(new Blob([response.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};
+
+// PROVEEDORES
+export const exportProvidersPDF = async () => {
+  const response = await api.get('/export/providers/pdf', { responseType: 'blob' });
+  downloadFile(response, `proveedores_${new Date().toISOString().split('T')[0]}.pdf`);
+};
+
+export const exportProvidersExcel = async () => {
+  const response = await api.get('/export/providers/excel', { responseType: 'blob' });
+  downloadFile(response, `proveedores_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+// PRODUCTOS
+export const exportProductsPDF = async () => {
+  const response = await api.get('/export/products/pdf', { responseType: 'blob' });
+  downloadFile(response, `productos_${new Date().toISOString().split('T')[0]}.pdf`);
+};
+
+export const exportProductsExcel = async () => {
+  const response = await api.get('/export/products/excel', { responseType: 'blob' });
+  downloadFile(response, `productos_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+// INVENTARIO
+export const exportInventoryPDF = async () => {
+  const response = await api.get('/export/inventory/pdf', { responseType: 'blob' });
+  downloadFile(response, `inventario_${new Date().toISOString().split('T')[0]}.pdf`);
+};
+
+export const exportInventoryExcel = async () => {
+  const response = await api.get('/export/inventory/excel', { responseType: 'blob' });
+  downloadFile(response, `inventario_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+// VENTAS
+export const exportSalesPDF = async () => {
+  const response = await api.get('/export/sales/pdf', { responseType: 'blob' });
+  downloadFile(response, `ventas_${new Date().toISOString().split('T')[0]}.pdf`);
+};
+
+export const exportSalesExcel = async () => {
+  const response = await api.get('/export/sales/excel', { responseType: 'blob' });
+  downloadFile(response, `ventas_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+
 // Exportar instancia por si necesitas usarla directamente
 export default api;
