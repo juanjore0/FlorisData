@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost:3307
--- Tiempo de generación: 29-10-2025 a las 02:25:11
+-- Tiempo de generación: 30-10-2025 a las 23:13:40
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -502,10 +502,10 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`id_usuario`, `nombre_usuario`, `contrasena`, `nombre_completo`, `correo`, `id_rol`, `id_sede`, `estado`, `fecha_creacion`, `fecha_actualizacion`) VALUES
-(1, 'admin', '123', 'Administrador Sistema', 'admin@florisdata.com', 1, 1, 'Activo', '2025-10-22 17:00:03', '2025-10-26 23:30:26'),
-(2, 'pro', '1', 'Maria García López', 'propietario@florisdata.com', 2, 2, 'Activo', '2025-10-22 17:00:03', '2025-10-26 23:42:40'),
-(3, 'emp', '123', 'Carlos Rodriguez Silva', 'carlos@florisdata.com', 3, 3, 'Activo', '2025-10-22 17:00:03', '2025-10-26 23:30:26'),
-(5, 'emp2', '123', 'Enrique', 'ana.martinez@email.com', 3, 1, 'Inactivo', '2025-10-26 23:42:08', '2025-10-28 23:55:12');
+(1, 'admin', 'scrypt:32768:8:1$3W0rwzvl5XsYz5SR$1ab94110d3f32b95c31163e8774dcdb21677d53e8c31f260f4a15c5fa078a68fb9a6c4b2a4d539f435068e8169875b6d00195b34c15486b2539d584d4c22728c', 'Administrador Sistema', 'admin@florisdata.com', 1, 1, 'Activo', '2025-10-22 17:00:03', '2025-10-29 01:34:28'),
+(2, 'pro', 'scrypt:32768:8:1$MycUOAV9Z4bfU8XO$b0e4e9782d0e37611e9028cfd6bbc8ffdff78df17f3a537496e15a37b3afcd4c2c0a2995cceb2103215499a055d79f4fc87362efa53295c1736380fae7363743', 'Maria García López', 'propietario@florisdata.com', 2, 2, 'Activo', '2025-10-22 17:00:03', '2025-10-29 01:34:36'),
+(3, 'emp', 'scrypt:32768:8:1$2j0N6cd2G0J199a6$d015923fbcd4c1cea6ecfacfd28b62e34225c11cfe5a6977ee365d9af37cb22d4b3e406e0ed277465a9f546712bd2ac2e4b172c0e007eded0fec8e0f9e9b7378', 'Carlos Rodriguez Silva', 'carlos@florisdata.com', 3, 3, 'Activo', '2025-10-22 17:00:03', '2025-10-29 01:34:05'),
+(5, 'emp2', 'scrypt:32768:8:1$TSRb4NdO4s46Y4uy$a2201f2fe22013ff295874888e1513f849429136f3b83e89b9f617e70c30871722104fd2e40c880b9eca8a74917a1059ca2289b02e54225c6d10013496b80538', 'Enrique', 'ana.martinez@email.com', 3, 1, 'Inactivo', '2025-10-26 23:42:08', '2025-10-29 01:28:38');
 
 -- --------------------------------------------------------
 
